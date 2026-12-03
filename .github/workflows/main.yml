@@ -87,6 +87,10 @@ jobs:
           flutter-version: ${{ matrix.flutter-version }}
           channel: 'stable'
 
+      - name: Select the minimum SDK's Android toolchain
+        if: matrix.sdk == 'minimum'
+        run: python3 tool/use_legacy_android_toolchain.py
+
       - name: Build example
         working-directory: example
         run: flutter build apk --debug
