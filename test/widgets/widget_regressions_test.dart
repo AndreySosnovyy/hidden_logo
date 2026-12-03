@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hidden_logo/hidden_logo.dart';
 import 'package:hidden_logo/src/device_info_service.dart';
+
+import '../support/sdk_material.dart';
 
 const _logoKey = ValueKey('regression logo');
 const _channel = MethodChannel('hidden_logo');

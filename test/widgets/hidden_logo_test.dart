@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hidden_logo/hidden_logo.dart';
 import 'package:hidden_logo/src/base.dart';
+
+import '../support/sdk_material.dart';
 
 class EmptyAppWithHiddenLogo extends StatelessWidget {
   const EmptyAppWithHiddenLogo({super.key});

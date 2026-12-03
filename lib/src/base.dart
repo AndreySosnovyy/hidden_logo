@@ -2,7 +2,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:hidden_logo/src/device_info_service.dart';
 import 'package:hidden_logo/src/parser.dart';
 import 'package:hidden_logo/src/wrapper.dart';
