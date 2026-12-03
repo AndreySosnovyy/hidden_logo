@@ -1,5 +1,7 @@
 import 'package:example/dynamic_island_logo.dart';
 import 'package:example/notch_logo.dart';
+// Keep the SDK design library for Flutter 3.24 compatibility.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:hidden_logo/hidden_logo.dart';
 

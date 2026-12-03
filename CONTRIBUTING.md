@@ -38,8 +38,14 @@ Flutter toolchain installed. See the [example guide](example/README.md) for runn
 CI checks the minimum and current stable Flutter versions on Android, Web,
 Linux, Windows and macOS. iOS uses CocoaPods from Flutter 3.24.0 and Swift Package
 Manager from Flutter 3.27.0 on stable. The minimum Apple builds use Xcode 16.4;
-the minimum Windows build uses Visual Studio 2022. Newer native toolchains may
-require higher example deployment targets than those declared by the plugin.
+the minimum Windows build uses Visual Studio 2022.
+
+The checked-in Android example uses the Flutter 3.50+ toolchain. To build it
+with Flutter 3.24–3.47, run `python3 tool/use_legacy_android_toolchain.py`
+from the repository root in an isolated checkout before building the APK.
+CI applies the same command in the minimum-SDK Android job.
+
+Newer native toolchains may require higher example deployment targets than those declared by the plugin.
 The workflow also validates GitHub Actions expressions with actionlint.
 
 ## Documentation and releases

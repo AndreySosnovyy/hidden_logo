@@ -1,3 +1,5 @@
+// Keep the SDK design library for Flutter 3.24 compatibility.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 class ExampleDynamicIslandBrandLogo extends StatelessWidget {
