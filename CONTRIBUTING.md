@@ -18,9 +18,10 @@ flutter test
 flutter pub publish --dry-run
 ```
 
-The repository checker compares documentation with device and native manifests,
-validates local documentation links and checks resource references. The README
-checker compiles and runs its usage example with stand-ins for the two brand widgets.
+The repository checker compares package versions, SDK constraints and iOS targets
+and checks local file references. The README example test uses the documented import
+and runs both logo builders. `flutter test` also compares the README device table
+with the models supported by the plugin.
 
 Use Flutter 3.24.0's Dart formatter to match CI:
 
@@ -65,6 +66,22 @@ The full matrix checks the minimum and current stable Flutter versions on Androi
 Linux, Windows and macOS. iOS uses CocoaPods from Flutter 3.24.0 and Swift Package
 Manager from Flutter 3.27.0 on stable. The minimum Apple builds use Xcode 16.4;
 the minimum Windows build uses Visual Studio 2022.
+
+To verify the checked-in iOS example lockfile, use Flutter 3.24.0 and CocoaPods
+1.16.2 on macOS. Run these commands from `example/` in a clean, disposable
+checkout because `flutter pub get` can also rewrite `example/pubspec.lock`.
+
+```sh
+flutter precache --ios
+flutter pub get
+cd ios
+pod install --deployment
+```
+
+After changing `ios/hidden_logo.podspec`, run `pod install` in `example/ios/`
+with the same tools to refresh the lockfile. The `hidden_logo` checksum comes
+from the plugin's podspec. Flutter generates its own podspec, so another SDK
+version can produce a different `Flutter` checksum.
 
 The checked-in Android example uses the Flutter 3.50+ toolchain. To build it
 with Flutter 3.24–3.47, run `python3 tool/use_legacy_android_toolchain.py`
