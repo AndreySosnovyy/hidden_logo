@@ -5,7 +5,7 @@ the Dynamic Island for iPhones. It can be your brand logo or its simplified vers
 The hardware cutout hides the logo during normal portrait use. It can appear in
 screenshots, app-switcher previews or screen mirroring, depending on iOS capture timing.
 
-![readme_welcome_image.png](readme_welcome_image.png)
+![Exploded view of an iPhone 15 Pro showing the Comet widget beneath Dynamic Island. A screenshot can reveal the hidden logo.](readme_welcome_image.png)
 
 <p align="left">
 <a href="https://pub.dev/packages/hidden_logo"><img src="https://img.shields.io/pub/v/hidden_logo.svg?style=flat&colorB=blue" alt="Pub"></a>
