@@ -1,11 +1,16 @@
+from contextlib import redirect_stderr
+from io import StringIO
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
+
+import compare
 
 
 class CompareTest(unittest.TestCase):
@@ -75,6 +80,14 @@ class CompareTest(unittest.TestCase):
         result = self.compare()
         self.assertEqual(result.returncode, 2)
         self.assertIn("no exposed pixels", result.stderr)
+
+    def test_pillow_size_rejection_is_an_input_error(self):
+        frame = self.root / "frame.png"
+        self.off.save(frame)
+        with patch.object(Image, "MAX_IMAGE_PIXELS", 100), redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit) as result:
+                compare.main([str(frame)] * 3)
+        self.assertEqual(result.exception.code, 2)
 
 
 if __name__ == "__main__":

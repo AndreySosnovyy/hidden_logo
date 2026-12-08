@@ -54,12 +54,12 @@ def report_leak(on, outside):
     print(output.name)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("on", help="frame with the logo")
     parser.add_argument("off", help="frame without the logo")
     parser.add_argument("mask", help="grayscale visibility: 0 hidden, 1..255 exposed")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         on = load_png(args.on)
         outside = compare(on, load_png(args.off), load_png(args.mask, mask=True))
@@ -69,7 +69,7 @@ def main():
             report_leak(on, outside)
             return 1
         return 0
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError) as error:
         parser.exit(2, f"{parser.prog}: {error}\n")
 
 

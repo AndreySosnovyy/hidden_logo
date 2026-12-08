@@ -50,9 +50,9 @@ changed by at least one level.
 Exit 0 means the logo changed pixels only inside the cutout. On a leak (exit 1),
 the command prints the count, the first pixel in top-to-bottom, left-to-right
 order (origin at top left), and a temporary PNG path. Open it to see the logo
-frame at 8× on the left and the escaping pixels in white on the right. Invalid
-input, including identical frames, gives exit 2. The self-test above generates
-its own frames and checks a deliberate two-pixel shift.
+frame at 8× on the left and the escaping pixels in white on the right. Unreadable
+images, unsupported inputs and identical frames give exit 2. The self-test
+above generates its own frames and checks a deliberate two-pixel shift.
 
 ## Example builds and CI
 
