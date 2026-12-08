@@ -137,9 +137,14 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
           final constraints = parser.logoConstraints * logoScale;
           if (constraints.maxHeight > 0 && constraints.maxWidth > 0) {
             final isNotch = parser.iPhonesLogoType == LogoType.notch;
-            final logo = isNotch
-                ? widget.notchBuilder(context, constraints)
-                : widget.dynamicIslandBuilder(context, constraints);
+            final logoBuilder =
+                isNotch ? widget.notchBuilder : widget.dynamicIslandBuilder;
+            // Isolate builder errors while preserving the context above the overlay.
+            final logo = SelectionContainer.disabled(
+              child: Builder(
+                builder: (_) => logoBuilder(context, constraints),
+              ),
+            );
             // Measure from the top of this Stack. A SafeArea in the body leaves
             // the logo in place. Top padding around HiddenLogo moves it down.
             // In add-to-app, a FlutterViewController below a native bar cannot
