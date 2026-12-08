@@ -4,12 +4,77 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
   pull_request:
     branches:
       - main
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Select checks and verify repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.select.outputs.jobs }}
+      checks: ${{ steps.select.outputs.checks }}
+      desktop: ${{ steps.select.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: select
+        name: Select checks
+        env:
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/select_checks.py
+      - name: Verify repository and CI routing
+        run: |
+          python3 tool/check_repository.py
+          python3 -m unittest discover -s .github/ci
+      - name: Validate GitHub Actions workflow
+        if: steps.select.outputs.full == 'true'
+        run: docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+
+  result:
+    name: CI result
+    needs: [plan, analyze-and-test, android-build, web-build, desktop-build, ios-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every selected job to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+
+          needs = json.loads(os.environ["NEEDS"])
+          plan = needs.pop("plan")
+          if plan["result"] != "success":
+              raise SystemExit("Check selection or repository validation failed")
+          selected = set(json.loads(plan["outputs"]["jobs"]))
+          passed = {name for name, job in needs.items() if job["result"] == "success"}
+          if passed != selected or any(job["result"] not in {"success", "skipped"} for job in needs.values()):
+              raise SystemExit(f"Expected {sorted(selected)} to pass, got {needs}")
+          PYTHON
+
   analyze-and-test:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'analyze-and-test')
     name: Analyze and test (${{ matrix.sdk }})
     runs-on: ubuntu-latest
     strategy:
@@ -25,41 +90,41 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Validate GitHub Actions workflow
-        if: matrix.sdk == 'minimum'
-        run: docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ matrix.flutter-version }}
           channel: 'stable'
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Verify documentation and manifests
-        run: python3 tool/check_repository.py
-
       - name: Compile and run the README example
+        if: contains(fromJSON(needs.plan.outputs.checks), 'readme')
         run: python3 tool/check_readme_example.py
 
       - name: Verify formatting
         # Dart's formatter changes between SDK releases. The minimum supported
         # SDK defines this repository's format; both SDKs still analyze and test.
-        if: matrix.sdk == 'minimum'
+        if: matrix.sdk == 'minimum' && contains(fromJSON(needs.plan.outputs.checks), 'test')
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
-        run: flutter analyze
+        if: contains(fromJSON(needs.plan.outputs.checks), 'test')
+        run: flutter analyze --no-pub
 
       - name: Run tests
-        run: flutter test
+        if: contains(fromJSON(needs.plan.outputs.checks), 'test')
+        run: flutter test --no-pub
 
       - name: Validate package (dry run)
+        if: contains(fromJSON(needs.plan.outputs.checks), 'package')
         run: flutter pub publish --dry-run
 
   android-build:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'android-build')
     name: Android example (${{ matrix.sdk }})
     runs-on: ubuntu-latest
     strategy:
@@ -75,27 +140,35 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Select the minimum SDK's Android toolchain
+        if: matrix.sdk == 'minimum'
+        run: python3 tool/use_legacy_android_toolchain.py
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            example/android/**/*.gradle
+            example/android/gradle.properties
+            example/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ matrix.flutter-version }}
           channel: 'stable'
-
-      - name: Select the minimum SDK's Android toolchain
-        if: matrix.sdk == 'minimum'
-        run: python3 tool/use_legacy_android_toolchain.py
+          cache: true
 
       - name: Build example
         working-directory: example
         run: flutter build apk --debug
 
   web-build:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'web-build')
     name: Web example (${{ matrix.sdk }})
     runs-on: ubuntu-latest
     strategy:
@@ -116,72 +189,65 @@ jobs:
         with:
           flutter-version: ${{ matrix.flutter-version }}
           channel: 'stable'
+          cache: true
 
       - name: Build example
         working-directory: example
         run: flutter build web --release
 
   desktop-build:
-    name: Desktop example (${{ matrix.platform }}, ${{ matrix.sdk }})
-    runs-on: ${{ matrix.runner }}
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'desktop-build')
+    name: Desktop example (${{ matrix.platform }}, ${{ matrix.toolchain.sdk }})
+    runs-on: ${{ matrix.toolchain[matrix.platform] }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: linux
-            sdk: minimum
+        platform: ${{ fromJSON(needs.plan.outputs.desktop) }}
+        toolchain:
+          - sdk: minimum
             flutter-version: '3.24.0'
-            runner: ubuntu-latest
-          - platform: linux
-            sdk: stable
+            linux: ubuntu-24.04
+            macos: macos-15
+            # Flutter 3.24 can select Visual Studio 2022.
+            windows: windows-2022
+          - sdk: stable
             flutter-version: ''
-            runner: ubuntu-latest
-          - platform: windows
-            sdk: minimum
-            flutter-version: '3.24.0'
-            # Flutter 3.24 recognizes VS 2022, but cannot select VS 2026.
-            runner: windows-2022
-          - platform: windows
-            sdk: stable
-            flutter-version: ''
-            runner: windows-latest
-          - platform: macos
-            sdk: minimum
-            flutter-version: '3.24.0'
-            runner: macos-15
-          - platform: macos
-            sdk: stable
-            flutter-version: ''
-            runner: macos-latest
+            linux: ubuntu-24.04
+            macos: macos-latest
+            windows: windows-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Select Xcode for the minimum macOS SDK
-        if: matrix.platform == 'macos' && matrix.sdk == 'minimum'
+        if: matrix.platform == 'macos' && matrix.toolchain.sdk == 'minimum'
         run: sudo xcode-select --switch /Applications/Xcode_16.4.app/Contents/Developer
-
-      - name: Install Linux build dependencies
-        if: matrix.platform == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ matrix.flutter-version }}
+          flutter-version: ${{ matrix.toolchain.flutter-version }}
           channel: 'stable'
+          cache: ${{ runner.os == 'Linux' }}
+
+      - name: Build Linux example
+        if: matrix.platform == 'linux'
+        uses: ./.github/ci/linux
 
       - name: Enable desktop target
+        if: matrix.platform != 'linux'
         run: flutter config --enable-${{ matrix.platform }}-desktop
 
       - name: Build example
+        if: matrix.platform != 'linux'
         working-directory: example
         run: flutter build ${{ matrix.platform }} --release
 
   ios-build:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.jobs), 'ios-build')
     name: iOS (${{ matrix.sdk }}, ${{ matrix.integration }})
     runs-on: ${{ matrix.runner }}
     strategy:
