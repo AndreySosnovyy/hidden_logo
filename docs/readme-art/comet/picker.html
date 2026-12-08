@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comet — цвет овала и свечение</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comet — стекло, зазор, шрифт, цвет и свечение</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:var(--foreground,#20242a);font:15px/1.35 var(--font-sans,system-ui,sans-serif)}
 main{max-width:970px;margin:0 auto}nav,.bar,.opts,.modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -303,7 +303,14 @@ function studyModel() {
     gr.choices.forEach(([label,note],i)=>{
       const x=compact?(i%2)*500:0,y=64+Math.floor(i/cols)*hRow;
       art+=path('M'+(x+22)+' '+y+'h'+(compact?454:954),'fill="none" stroke="#c6cacc"')+text(x+24,y+31,gr.code+(i+1)+' · '+label,23,650,'fill="#23282c"');
-      if(key!=='glow')art+=text(x+24,y+54,note,16,400,'fill="#52585c"');
+      if(key!=='glow'){
+        const words=note.split(' '), lines=[''], limit=compact?43:37;
+        for(const word of words){
+          const j=lines.length-1, joined=lines[j]?lines[j]+' '+word:word;
+          if(lines[j]&&joined.length>limit)lines.push(word);else lines[j]=joined;
+        }
+        lines.forEach((value,j)=>{art+=text(x+24,y+53+18*j,value,16,400,'fill="#52585c"');});
+      }
       if(compact){art+=fitted(detail(key,i),x+32,y+(key==='glow'?43:65),435,key==='glow'?122:95,'s'+i);}
       else{
         const r=render(key,i),upperId=key==='distance'?'sheetUpper':'sheetUpper'+i;
@@ -311,7 +318,7 @@ function studyModel() {
         const upper='<use xlink:href="#'+upperId+'"/>';
         const whole=plane('<use xlink:href="#sheetLower"/>',0,r.separation)+upper;
         const crop=key==='distance'?{view:[100,r.separation-72,205,110],art:whole}:{view:detail(key,i).view,art:upper};
-        art+=fitted(crop,22,y+72,343,hRow-93,'d'+i)+fitted({view,art:whole},379,y+4,599,hRow-10,'r'+i);
+        art+=fitted(crop,22,y+82,343,hRow-103,'d'+i)+fitted({view,art:whole},379,y+4,599,hRow-10,'r'+i);
       }
     });
     return svg([0,0,1000,h],art,gr.title,'Статические варианты одного параметра. '+gr.en+'.',!compact);
