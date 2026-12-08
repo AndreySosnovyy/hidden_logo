@@ -1,4 +1,5 @@
 # Dev tooling
+/tool/pixel_check/
 node_modules/
 package.json
 package-lock.json

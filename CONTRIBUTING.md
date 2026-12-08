@@ -28,6 +28,32 @@ Use Flutter 3.24.0's Dart formatter to match CI:
 dart format --output=none --set-exit-if-changed .
 ```
 
+## Check logo pixels against a cutout mask
+
+From a repository checkout, install Pillow in a Python virtual environment and
+run the optional PNG check with that environment's Python:
+
+```sh
+python -m pip install 'Pillow>=9.1'
+python tool/pixel_check/test_compare.py
+python tool/pixel_check/compare.py logo-on.png logo-off.png visibility.png
+```
+
+Capture two opaque 8-bit RGB or RGBA frames **before** applying the cutout.
+Keep the background, rendering and color space identical and change only the
+logo. Supply an independently measured 1-bit or 8-bit grayscale PNG on the
+same physical pixel grid, with the same crop origin and orientation. Black is
+fully hidden. Any nonzero value is at least partly exposed, including an
+antialiased edge. The check counts each exposed pixel where any RGB channel
+changed by at least one level.
+
+Exit 0 means the logo changed pixels only inside the cutout. On a leak (exit 1),
+the command prints the count, the first pixel in top-to-bottom, left-to-right
+order (origin at top left), and a temporary PNG path. Open it to see the logo
+frame at 8× on the left and the escaping pixels in white on the right. Invalid
+input, including identical frames, gives exit 2. The self-test above generates
+its own frames and checks a deliberate two-pixel shift.
+
 ## Example builds and CI
 
 From `example/`, build the relevant target with `flutter build apk --debug`,
