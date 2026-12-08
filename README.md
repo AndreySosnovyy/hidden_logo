@@ -19,7 +19,10 @@ screenshots, app-switcher previews or screen mirroring, depending on iOS capture
   You can see the [List of Target iPhones](#iphones-hardware-barrier-types-target-devices) separated by hardware barrier
   type (Notch or Dynamic Island) in the table down below.
 - It provides **maximum size constraints for each supported iPhone** and clips
-  content that paints outside those bounds.
+  painting within the logo subtree to those bounds. Flutter's `Ink` paints on
+  its nearest `Material`. To keep the ink inside the clip, return
+  `Material(type: MaterialType.transparency, child: Ink(color: Colors.red))`
+  from your logo builder.
 - Corners of your Dynamic Island widget will be **rounded automatically**.
 - Your logo is placed only in **portrait mode**.
 - Logo constraints and Dynamic Island positioning adapt to iOS **Display Zoom**.
