@@ -46,6 +46,12 @@ jobs:
           python3 tool/check_repository.py
           python3 tool/generate_cutout_profiles.py --check
           python3 -m unittest discover -s .github/ci
+      - name: Run pixel comparison self-tests
+        if: contains(fromJSON(steps.select.outputs.checks), 'pixel')
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pixel-check"
+          "$RUNNER_TEMP/pixel-check/bin/python" -m pip install 'Pillow>=9.1'
+          "$RUNNER_TEMP/pixel-check/bin/python" tool/pixel_check/test_compare.py
       - name: Validate GitHub Actions workflow
         if: steps.select.outputs.full == 'true'
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color

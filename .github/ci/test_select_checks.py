@@ -21,17 +21,31 @@ class RoutingTests(unittest.TestCase):
                          {"test", "readme", "package", "ios"})
         self.assertEqual(checks_for(["test/fixtures/mask.json"]), {"test"})
 
+    def test_pixel_tool_uses_only_the_plan_job(self):
+        for path in ("tool/pixel_check/compare.py", "tool/pixel_check/test_compare.py"):
+            self.assertEqual(checks_for([path]), {"pixel"})
+            self.assertEqual(workflow_outputs(checks_for([path]))["jobs"], [])
+        self.assertEqual(checks_for(["tool/pixel_check/compare.py", ".pubignore"]),
+                         {"pixel", "package"})
+        self.assertIn("pixel", ALL)
+
     def test_platforms(self):
         for platform in ("android", "ios", "web", "linux", "windows", "macos"):
             self.assertEqual(checks_for([f"example/{platform}/file"]), {platform})
         self.assertEqual(checks_for(["tool/use_legacy_android_toolchain.py"]), {"android"})
-        self.assertEqual(checks_for(["lib/hidden_logo_stub.dart"]), ALL - {"ios"})
+        self.assertEqual(checks_for(["lib/hidden_logo_stub.dart"]),
+                         {"test", "readme", "package", "android", "web", "linux", "macos", "windows"})
 
     def test_unknown_and_shared_inputs_run_everything(self):
         for path in ("pubspec.yaml", "example/pubspec.lock", "example/lib/main.dart",
                      ".github/workflows/main.yml", "tool/check_repository.py",
                      "new-project-file", "lib/native/bridge.swift"):
             self.assertEqual(checks_for([path]), ALL)
+
+    def test_all_platforms_and_dart_still_select_the_full_matrix(self):
+        checks = checks_for(["lib/hidden_logo_stub.dart", "ios/hidden_logo.podspec"])
+        self.assertIn("pixel", checks)
+        self.assertTrue(workflow_outputs(checks)["full"])
 
     def test_rename_checks_both_old_and_new_paths(self):
         self.assertEqual(checks_for(["example/linux/a", "example/windows/a"]),

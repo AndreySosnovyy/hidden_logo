@@ -9,7 +9,8 @@ from pathlib import Path
 DESKTOP = {"linux", "macos", "windows"}
 PLATFORMS = DESKTOP | {"android", "ios", "web"}
 DART = {"test", "readme", "package"}
-ALL = PLATFORMS | DART
+FLUTTER_CHECKS = PLATFORMS | DART
+ALL = FLUTTER_CHECKS | {"pixel"}
 
 
 def checks_for(paths, readme_changed=True):
@@ -25,7 +26,7 @@ def checks_for(paths, readme_changed=True):
                       "adding_new_iphones_support.md", "readme_welcome_image.png"} or parts[0] == "docs":
             continue
         elif path == "lib/hidden_logo_stub.dart":
-            checks.update(ALL - {"ios"})
+            checks.update(DART | (PLATFORMS - {"ios"}))
         elif parts[0] == "lib" and path.endswith(".dart"):
             checks.update(DART)
         elif parts[0] == "test" or path in {"analysis_options.yaml", "example/analysis_options.yaml"}:
@@ -38,9 +39,11 @@ def checks_for(paths, readme_changed=True):
             checks.add("android")
         elif path == "tool/check_readme_example.py":
             checks.add("readme")
+        elif path.startswith("tool/pixel_check/"):
+            checks.add("pixel")
         else:
             return ALL
-    return checks
+    return ALL if FLUTTER_CHECKS <= checks else checks
 
 
 def readme_examples(text):
