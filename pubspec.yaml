@@ -19,6 +19,7 @@ dev_dependencies:
   flutter_lints: '>=3.0.0 <7.0.0'
   flutter_test:
     sdk: flutter
+  markdown: ^7.3.0
 
 flutter:
   plugin:

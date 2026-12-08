@@ -18,9 +18,10 @@ flutter test
 flutter pub publish --dry-run
 ```
 
-The repository checker compares documentation with device and native manifests,
-validates local documentation links and checks resource references. The README
-checker compiles and runs its usage example with stand-ins for the two brand widgets.
+The repository checker compares package versions, SDK constraints and iOS targets
+and checks local file references. The README example test uses the documented import
+and runs both logo builders. `flutter test` also compares the README device table
+with the models supported by the plugin.
 
 Use Flutter 3.24.0's Dart formatter to match CI:
 
