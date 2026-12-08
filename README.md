@@ -19,7 +19,7 @@ screenshots, app-switcher previews or screen mirroring, depending on iOS capture
   You can see the [List of Target iPhones](#iphones-hardware-barrier-types-target-devices) separated by hardware barrier
   type (Notch or Dynamic Island) in the table down below.
 - It provides **maximum size constraints for each supported iPhone** and clips
-  content that paints outside those bounds.
+  what the logo itself draws to those bounds.
 - Corners of your Dynamic Island widget will be **rounded automatically**.
 - Your logo is placed only in **portrait mode**.
 - Logo constraints and Dynamic Island positioning adapt to iOS **Display Zoom**.
