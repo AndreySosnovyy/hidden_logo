@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="426" viewBox="0 0 720 426" role="img" aria-labelledby="title description">
+  <title id="title">Under the glass</title>
+  <desc id="description">An exploded view lifts the black Dynamic Island above a folded bird
+    drawn by Flutter. Below, a possible notch screenshot contains a static bird logo. Two
+    separate Dynamic Island screenshots show the same animated bird with its wing up and down.</desc>
+  <defs>
+    <path id="glass" d="M0 95V30Q0 0 30 0H330Q360 0 360 30V95Z"/>
+    <g id="body">
+      <path d="M-34 10l17-12 21 3 14-9 7 1-3 4-12 10-13 3-12-5z"/>
+      <path fill="#f3a05a" d="M18-8l7 1 7 4-11-1z"/>
+    </g>
+    <g id="wing-up">
+      <use xlink:href="#body"/>
+      <path d="M-5 8l-24-22L4-4l8 5z"/>
+      <path fill="#8f9da7" d="M-5 8l-9-13L4-4z"/>
+    </g>
+    <g id="wing-down">
+      <use xlink:href="#body"/>
+      <path d="M7-2L-19 15l4-16 9-4z"/>
+      <path fill="#8f9da7" d="M7-2L-19 15l12-16z"/>
+    </g>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#64736c" stroke-width=".8" d="M20 0H0V20"/>
+    </pattern>
+    <clipPath id="screen"><use xlink:href="#glass"/></clipPath>
+    <g id="capture">
+      <rect width="202" height="48" rx="1" fill="#313f3d"/>
+      <text x="18" y="17" font-size="8" font-weight="700" font-family="Arial, Helvetica, sans-serif" fill="#e0e6dc">9:41</text>
+      <path fill="#e0e6dc" d="M162 15h2v3h-2zm3-2h2v5h-2zm3-2h2v7h-2z"/>
+      <rect x="174" y="12" width="11" height="6" rx="1" fill="none" stroke="#e0e6dc"/>
+      <path fill="#e0e6dc" d="M176 14h7v2h-7zm10 0h1v2h-1z"/>
+      <path fill="#495852" d="M0 41q24-9 54-3t58 2q20-6 44-1t46-3v12H0z"/>
+    </g>
+  </defs>
+  <rect width="720" height="426" fill="#212735"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="29" y="57" font-family="Georgia, 'Times New Roman', serif"
+          font-size="41" fill="#f7f1e4">Under the glass</text>
+    <text x="31" y="124" font-size="23" fill="#e1d8ff">Dynamic Island</text>
+    <text x="31" y="210" font-size="23" fill="#dcef8d">Flutter widget</text>
+
+    <!-- Equal transforms keep the app and the lifted hardware in registration. -->
+    <g transform="matrix(.92 .14 -.49 .53 355 128)">
+      <use xlink:href="#glass" transform="translate(0 7)" fill="#788c7e"/>
+      <use xlink:href="#glass" fill="#313f3d" stroke="#b7cba8" stroke-width="2"/>
+      <g clip-path="url(#screen)"><rect width="360" height="95" fill="url(#grid)"/></g>
+      <use xlink:href="#wing-up" transform="translate(180 25) scale(1.38)" fill="#dcf782"/>
+    </g>
+    <g stroke="#c1c6b1" stroke-dasharray="3 5">
+      <path d="M465 66v90m72-79v90"/>
+    </g>
+    <g transform="matrix(.92 .14 -.49 .53 355 39)">
+      <use xlink:href="#glass" transform="translate(0 6)" fill="#575568"/>
+      <use xlink:href="#glass" fill="#aaa0ba" stroke="#e1d7ed" stroke-width="2"/>
+      <rect x="118" y="7" width="124" height="36" rx="18" fill="#101321" stroke="#faf3ff" stroke-width="1.5"/>
+    </g>
+    <g fill="none" stroke-width="1.4">
+      <path stroke="#e1d8ff" d="M214 117h49l56-47h171"/>
+      <path stroke="#dcef8d" d="M205 203h75l50-37h163"/>
+    </g>
+    <circle cx="490" cy="70" r="3" fill="#e1d8ff"/>
+    <circle cx="493" cy="166" r="3" fill="#dcef8d"/>
+
+    <path fill="#e9e3f3" d="M0 248h720v178H0z"/>
+    <text x="29" y="285" fill="#302946" font-family="Georgia, 'Times New Roman', serif"
+          font-size="29">Possible screenshots</text>
+    <g fill="#423659" font-size="21" font-weight="700">
+      <text x="30" y="319">Notch</text>
+      <text x="262" y="319">Dynamic Island</text>
+    </g>
+    <path stroke="#bcb0ca" d="M246 305v101"/>
+    <g transform="translate(30 330)" fill="#dcf782">
+      <use xlink:href="#capture"/>
+      <use xlink:href="#wing-up" transform="translate(101 9) scale(.55)"/>
+    </g>
+    <g transform="translate(262 330)" fill="#dcf782">
+      <use xlink:href="#capture"/>
+      <use xlink:href="#wing-up" transform="translate(101 16) scale(.68)"/>
+    </g>
+    <g transform="translate(485 330)" fill="#dcf782">
+      <use xlink:href="#capture"/>
+      <use xlink:href="#wing-down" transform="translate(101 16) scale(.68)"/>
+    </g>
+    <g fill="#423659" font-size="22">
+      <text x="30" y="407">Static logo</text>
+      <text x="262" y="407">Animated widget, two captures</text>
+    </g>
+  </g>
+</svg>
