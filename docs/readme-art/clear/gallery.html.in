@@ -12,7 +12,7 @@ nav,.bar,.group{display:flex;align-items:center;flex-wrap:wrap;gap:6px}nav{margi
 @media(max-width:540px){nav button{font-size:12px;padding:4px 6px}.bar{gap:7px}.group{gap:4px}}
 </style></head>
 <body><main><nav aria-label="Варианты обложки" id="variants"></nav>
-<div class="stage" id="stage"><div id="context" lang="en" hidden><h2>Features</h2><p id="intro"></p></div><button class="coverBtn" type="button" id="cover" aria-label="Сравнить экран и возможный снимок" aria-pressed="false"><img id="image" alt=""></button></div>
+<div class="stage" id="stage"><div id="context" lang="en" hidden><h2>Features</h2><p id="intro"></p></div><button class="coverBtn" type="button" id="cover" aria-describedby="sceneDescription" aria-label="Сравнить экран и возможный снимок" aria-pressed="false"><img id="image" alt=""></button><span id="sceneDescription" hidden></span></div>
 <div class="bar"><div class="group"><button type="button" id="result" aria-pressed="false">Сравнить экран и снимок</button><button type="button" id="readme" aria-pressed="false">В контексте README</button></div><div class="group" role="group" aria-label="Цвет страницы"><button data-bg="light" type="button" aria-pressed="true">Белый</button><button data-bg="dark" type="button" aria-pressed="false">Тёмный</button></div></div>
 <p id="note" aria-live="polite"></p></main>
 <script>
@@ -26,6 +26,7 @@ data.introduction.split(/\*\*(.*?)\*\*/).forEach((part,i)=>{
 function show(){
   const v=data.files[index];$('image').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(proof?data.proof:v.svg);
   $('image').alt=proof?'Два фронтальных вида одного статус-бара. На дисплее чёрный остров, в возможном снимке на его месте виден Comet.':'Стекло без блика над аметистовым Comet в спектральном кольце. '+v.note;
+  $('sceneDescription').textContent=$('image').alt;
   [...$('variants').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index&&!proof)));
   $('cover').setAttribute('aria-pressed',String(proof));$('cover').setAttribute('aria-label',proof?'Вернуться к обложке':'Сравнить экран и возможный снимок');$('result').setAttribute('aria-pressed',String(proof));$('result').textContent=proof?'Вернуться к обложке':'Сравнить экран и снимок';
   $('context').hidden=!context||proof;$('readme').setAttribute('aria-pressed',String(context&&!proof));

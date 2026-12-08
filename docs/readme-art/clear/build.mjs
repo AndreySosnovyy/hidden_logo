@@ -37,7 +37,7 @@ const header = model.nativeHeader(choice,false);
 const w=780, left=18, strip=744;
 const label=(y,s)=>'<text x="'+left+'" y="'+y+'" font-size="21" font-family="Helvetica Neue,Arial,sans-serif" font-weight="600" fill="#25272c">'+s+'</text>';
 const proof=model.svg([0,0,w,364],
-  '<rect width="780" height="364" fill="white"/>'+label(30,'On iPhone 15 Pro')+
+  '<rect width="780" height="364" fill="white"/>'+label(30,'iPhone 15 Pro · Simulator display')+
   '<use xlink:href="#nativeDisplay" transform="translate('+left+' 40) scale('+strip/1179+')"/>'+
   label(201,'Possible screenshot')+'<g transform="translate('+left+' 210) scale('+strip/393+')"><rect width="393" height="66" fill="white"/>'+header+'</g>',
   'On the display and in a possible screenshot',
