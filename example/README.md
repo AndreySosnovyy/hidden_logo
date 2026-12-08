@@ -27,27 +27,30 @@ app body.
 
 ### Check the iOS app-switcher preview
 
-On a supported iPhone in portrait, use the example's `App Bar` title as a
-marker. Give each run a distinct title in [main.dart](lib/main.dart) and apply
-the change before leaving the app so you can spot a stale card. Save a
-screenshot of the switcher with the card and its app name in view. Record the
-model, iOS version, title and visible logo.
+Give each launch a visible timestamp. In [main.dart](lib/main.dart), add
+`final launchId = DateTime.now().toIso8601String();` at file scope, remove
+`const` before `CupertinoPageScaffold` and replace `child: SizedBox.shrink()`
+with `child: Center(child: Text(launchId))`. Run on a supported iPhone in
+portrait. Save a screenshot of each switcher card with the app name in view.
+Record the model, iOS version, timestamp and visible logo.
 
 1. Start with `always` and `isVisible: true`. Let the screen settle, go Home,
    then swipe up from the bottom and pause to open the switcher. Use this
-   card as the reference for the logo.
+   card as the reference only if it shows the current timestamp and logo.
 2. Set `visibilityMode: LogoVisibilityMode.onlyInBackground`. Check that the
-   logo is hidden in a foreground screenshot and inspect the card after the
-   same transition. Repeat with `isVisible: false` and check that the new
-   title is present and the logo is absent.
+   logo is hidden in a foreground screenshot. After the same transition, look
+   for the logo in the current card and record whether iOS captured it.
+   Repeat with `isVisible: false` and check that the current timestamp is
+   present and the logo is absent. A stale or missing card is inconclusive.
 3. With `onlyInBackground` and the logo enabled, terminate the app and launch
    it from its icon (use a profile or release build on a physical iPhone).
-   Go Home immediately, then inspect the card. Repeat just after the title
+   Go Home immediately, then inspect the card. Repeat just after the timestamp
    first appears. Record whether each card shows the launch screen, the
-   current title or an older screen, and whether it shows the logo.
+   current timestamp or an older screen, and whether it shows the logo.
 4. With the logo enabled in `onlyInBackground`, change its color and dismiss
-   an iOS permission prompt. After the app regains focus, go Home and inspect
-   the card for the current screen and color.
+   an iOS permission prompt. Confirm in a foreground screenshot that the
+   prompt and logo have disappeared. Go Home and check whether the card
+   shows the current timestamp and new logo color with the prompt dismissed.
 
 For step 4, the stock example can request notification permission in a local
 test build. Use an install that has never requested it. Import
