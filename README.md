@@ -58,11 +58,19 @@ Widget build(BuildContext context) {
       );
     },
     home: const Scaffold(
-      body: Center(child: Text('App content')),
+      body: SafeArea(child: Center(child: Text('App content'))),
     ),
   );
 }
 ```
+
+`HiddenLogo` positions the logo relative to the top center of its own bounds.
+Keep `SafeArea` inside the page body. On an iPhone 14 Pro at standard zoom, an
+80 pt inset above `HiddenLogo` moves the top of the logo area from 12.3 pt to 92.3 pt.
+
+In add-to-app, if the `FlutterViewController`'s view starts below a native
+bar, even the app builder cannot draw the logo above that view. Extend the
+Flutter view to cover the full screen or omit the logo in that layout.
 
 The size of your brand logo can be adaptive thanks to constraints provided
 by the widget. They define `maxWidth` and `maxHeight` where you can draw and remain hidden.<br>
