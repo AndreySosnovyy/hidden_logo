@@ -8,21 +8,26 @@ from PIL import Image, ImageChops
 
 
 def load_png(path, *, mask=False):
-    with open(path, "rb") as stream, Image.open(stream, formats=["PNG"]) as image:
-        # Pillow decodes 16-bit RGB PNGs as 8-bit RGB. Reject that lossy input.
-        stream.seek(24)  # PNG IHDR bit depth
-        depth = stream.read(1)
-        if image.n_frames != 1 or "transparency" in image.info:
-            raise ValueError(f"{path}: expected a single frame without transparency")
-        if mask:
-            if image.mode not in ("1", "L") or depth not in (b"\x01", b"\x08"):
-                raise ValueError(f"{path}: expected a 1-bit or 8-bit grayscale mask")
-            return image.convert("L")
-        if image.mode not in ("RGB", "RGBA") or depth != b"\x08":
-            raise ValueError(f"{path}: expected an 8-bit RGB or RGBA frame")
-        if image.mode == "RGBA" and image.getchannel("A").getextrema()[0] != 255:
-            raise ValueError(f"{path}: the frame must be fully opaque")
-        return image.convert("RGB")
+    try:
+        with open(path, "rb") as stream, Image.open(stream, formats=["PNG"]) as image:
+            # Pillow decodes 16-bit RGB PNGs as 8-bit RGB. Reject that lossy input.
+            stream.seek(24)  # PNG IHDR bit depth
+            depth = stream.read(1)
+            if image.n_frames != 1 or "transparency" in image.info:
+                raise ValueError("expected a single frame without transparency")
+            if mask:
+                if image.mode not in ("1", "L") or depth not in (b"\x01", b"\x08"):
+                    raise ValueError("expected a 1-bit or 8-bit grayscale mask")
+                return image.convert("L")
+            if image.mode not in ("RGB", "RGBA") or depth != b"\x08":
+                raise ValueError("expected an 8-bit RGB or RGBA frame")
+            if image.mode == "RGBA" and image.getchannel("A").getextrema()[0] != 255:
+                raise ValueError("the frame must be fully opaque")
+            return image.convert("RGB")
+    except Exception as error:
+        # A decoder can reject a PNG during open or conversion, with different
+        # exception types. Keep all input failures distinct from a measured leak.
+        raise ValueError(f"{path}: {error}") from error
 
 
 def compare(on, off, visibility):
@@ -69,7 +74,7 @@ def main(argv=None):
             report_leak(on, outside)
             return 1
         return 0
-    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError) as error:
+    except (ValueError, OSError) as error:
         parser.exit(2, f"{parser.prog}: {error}\n")
 
 

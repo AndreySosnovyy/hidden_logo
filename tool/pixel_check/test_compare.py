@@ -89,6 +89,15 @@ class CompareTest(unittest.TestCase):
                 compare.main([str(frame)] * 3)
         self.assertEqual(result.exception.code, 2)
 
+    def test_codec_error_during_conversion_is_an_input_error(self):
+        frame = self.root / "frame.png"
+        self.off.save(frame)
+        with patch.object(Image.Image, "convert", side_effect=IndexError("invalid metadata")):
+            with redirect_stderr(StringIO()) as message, self.assertRaises(SystemExit) as result:
+                compare.main([str(frame)] * 3)
+        self.assertEqual(result.exception.code, 2)
+        self.assertIn("invalid metadata", message.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
