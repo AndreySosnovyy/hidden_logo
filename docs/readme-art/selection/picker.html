@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Варианты иллюстрации hidden_logo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#20242a);font:15px/1.35 var(--font-sans,system-ui,sans-serif)}
+main{max-width:970px;margin:0 auto}nav,.bar,.opts,.modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav{margin:0 0 9px}button{font:inherit;cursor:pointer;color:inherit;background:var(--card,#fafafa);border:1px solid var(--border,#bbb);border-radius:5px;padding:5px 9px}button:focus-visible{outline:2px solid var(--ring,#356bbc);outline-offset:1px}
+button[aria-pressed=true]{border-color:var(--foreground,#20242a);box-shadow:inset 0 0 0 1px var(--foreground,#20242a)}
+.bar{justify-content:space-between;margin:9px 0}.bar strong{font-size:15px}.modes{gap:4px}.modes button{font-size:12px;padding:4px 7px}
+.canvas{background:#fff;text-align:center;line-height:0}.canvas.dark{background:#101418}.canvas img{width:100%;height:auto;max-height:430px;object-fit:contain}
+.opts{align-items:stretch;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:7px}.opts button{text-align:left;overflow:hidden;padding:4px 5px 6px}
+.sample{background:white;border-radius:2px;display:grid;place-items:center;height:56px}.sample img{width:100%;height:100%;max-height:55px;object-fit:contain}
+.optname{display:block;font-size:13px;font-weight:600;line-height:1.28;margin:5px 1px 0}
+.footer{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.footer button{font-size:13px}
+#picks{font-family:var(--font-mono,monospace);user-select:all;overflow-wrap:anywhere}
+@media(min-width:1000px){body{padding:10px}}@media(max-width:540px){nav{gap:4px}nav button{font-size:12px;padding:5px 7px}.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sample{height:36px}.sample img{max-height:35px}.optname{font-size:12px}.bar{margin:6px 0}.bar strong{font-size:14px}.footer{margin-top:8px}}
+</style></head>
+<body><main>
+<nav id="groups" aria-label="Что сравнить"></nav>
+<div class="canvas" id="canvas"><img id="scene" alt=""></div>
+<div class="bar"><strong id="caption" aria-live="polite"></strong><div class="modes" role="group" aria-label="Фон страницы"><button data-bg="light" aria-pressed="true">Белый фон</button><button data-bg="dark" aria-pressed="false">Тёмный</button></div></div>
+<div class="opts" id="options" role="group" aria-label="Варианты одной детали"></div>
+<div class="footer"><button id="pick" type="button"></button><span id="picks" aria-live="polite"></span></div>
+</main>
+<script id="model">
+// The linear part is taken verbatim from the original exploded-view.svg.
+// Every comparison uses this camera, with one common framing per decision.
+function studyModel() {
+  const assets = {"status": "data:image/png;base64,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", "island": "data:image/png;base64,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"};
+  const groups = [
+    {id:'body',code:'К',en:'Chassis',title:'Корпус',choices:[
+      ['Тонкое стекло','Glass only'],['Рамка','Metal rail'],['Рамка с кнопками','Rail with buttons']]},
+    {id:'surface',code:'П',en:'Lower surface',title:'Поверхность',choices:[
+      ['Чистый белый','Plain white'],['Два плейсхолдера','Two placeholders'],['Матовое зерно','Fine grain'],['Мягкое пятно','Defocused tone']]},
+    {id:'symbol',code:'З',en:'Symbol',title:'Знак',choices:[
+      ['Арка','Arch'],['Складка','Fold'],['Затмение','Eclipse'],['Связка','Link']]},
+    {id:'name',code:'И',en:'Name',title:'Название',choices:[
+      ['Только знак','Symbol only'],['Orven','Orven'],['Kivro','Kivro'],['Velun','Velun']]},
+    {id:'oval',code:'О',en:'Capsule',title:'Овал',choices:[
+      ['Графит','Graphite'],['Контур','Outline'],['Светлая заливка','Light fill']]},
+    {id:'light',code:'С',en:'Emphasis',title:'Подсветка',choices:[
+      ['Без акцента','None'],['Тонкий ореол','Offset outline'],['Тень по контуру','Contact shadow'],['Световое окно','Gradient window']]}
+  ];
+  const base = {body:0,surface:0,symbol:0,name:1,oval:0,light:0};
+  const W=393, cx=W/2, cy=29.5, bw=116, bh=30;
+  const n=x=>Math.round(x*1000)/1000;
+  const pt=p=>p.map(n).join(' ');
+  const path=(d,attrs)=>'<path d="'+d+'" '+attrs+'/>';
+  const rect=(x,y,w,h,rx,attrs)=>'<rect x="'+n(x)+'" y="'+n(y)+'" width="'+n(w)+'" height="'+n(h)+'" rx="'+n(rx)+'" '+attrs+'/>';
+  const group=(inner,attrs='')=>'<g '+attrs+'>'+inner+'</g>';
+  const p=(x,y,z=0)=>[.91*x+.52*y,-.20*x+.48*y+z];
+  const plane=(inner,z)=>group(inner,'transform="matrix(.91 -.20 .52 .48 0 '+n(z)+')"');
+  const img=(id,x,y,w,h)=>'<use xlink:href="#'+id+'" transform="translate('+n(x)+' '+n(y)+') scale('+(w/h)+')"/>';
+  const ns='xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
+  const marks=[
+    '<path fill-rule="evenodd" d="M1 20V11a10 10 0 0 1 20 0v9h-5V11a5 5 0 0 0-10 0v9Z"/><path d="M9 10h4v10H9z"/>',
+    '<path d="M0 16 11 2h10L10 16zM12 17l5-6 5 8h-9z"/>',
+    '<path fill-rule="evenodd" d="M11 0a11 11 0 1 1 0 22 11 11 0 0 1 0-22Zm6.3 4.2C11.3 4.5 6 9.5 5.2 16.8c6.1-.6 11.4-5.8 12.1-12.6Z"/>',
+    '<g fill="none" stroke="currentColor" stroke-width="4.3" stroke-linecap="round"><path d="m8 13-1.6 1.6a3.3 3.3 0 0 1-4.7-4.7l5.2-5.2a3.3 3.3 0 0 1 4.7 0"/><path d="m14 9 1.6-1.6a3.3 3.3 0 1 1 4.7 4.7l-5.2 5.2a3.3 3.3 0 0 1-4.7 0"/><path d="m8.6 12.8 4.9-4.9"/></g>'
+  ];
+  const words=['','Orven','Kivro','Velun'];
+  const defs='<image id="status" width="1179" height="198" xlink:href="'+assets.status+'"/>'+
+    '<image id="sensor" width="377" height="112" xlink:href="'+assets.island+'"/>'+
+    '<linearGradient id="glass" x1="0" x2="1" y1=".1" y2=".7"><stop stop-color="#98a1a7" stop-opacity=".16"/><stop offset=".29" stop-color="#f8f9fa" stop-opacity=".31"/><stop offset=".37" stop-color="white" stop-opacity=".52"/><stop offset=".43" stop-color="#c1c6c8" stop-opacity=".13"/><stop offset="1" stop-color="#a1a9ad" stop-opacity=".13"/></linearGradient>'+
+    '<linearGradient id="metal" x1="0" y1="0" x2=".95" y2=".35"><stop stop-color="#8d9397"/><stop offset=".27" stop-color="#b5b8ba"/><stop offset=".59" stop-color="#858b8e"/><stop offset=".84" stop-color="#a6aaac"/><stop offset="1" stop-color="#686d70"/></linearGradient>'+
+    '<linearGradient id="cut" x2="0" y2="1"><stop stop-color="#c0c5c7"/><stop offset=".43" stop-color="#e4e6e7"/><stop offset="1" stop-color="#8e9497"/></linearGradient>'+
+    '<radialGradient id="focus"><stop offset="0" stop-color="#fff"/><stop offset=".39" stop-color="#fff"/><stop offset=".66" stop-color="#e9ebec"/><stop offset="1" stop-color="#d0d3d5"/></radialGradient>'+
+    '<radialGradient id="blur"><stop stop-color="#aeb4b6" stop-opacity=".46"/><stop offset=".42" stop-color="#c4c9cb" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+    '<filter id="badgeShadow" x="-.18" y="-.6" width="1.36" height="2.4"><feGaussianBlur stdDeviation="3"/></filter>';
+  const grainDef='<pattern id="grain" width="71" height="63" patternUnits="userSpaceOnUse">'+grain()+'</pattern>';
+  function grain(){
+    let seed=1271, result='';
+    const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+    for(let i=0;i<570;i++){
+      const x=rand()*71,y=rand()*63,r=.12+rand()*.36;
+      result+='<circle cx="'+n(x)+'" cy="'+n(y)+'" r="'+n(r)+'" fill="#42484b" fill-opacity="'+n(.09+rand()*.18)+'"/>';
+    }
+    return result;
+  }
+  function badge(s){
+    const fg=s.oval===0?'#fff':'#202327', bg=['#30353a','#fff','#dde0e1'][s.oval];
+    const word=words[s.name], wordWidth=[0,51,43,49][s.name], size=20;
+    const start=word?-(size+6+wordWidth)/2:-size/2;
+    const shell=rect(-bw/2,-bh/2,bw,bh,bh/2,'fill="'+bg+'" stroke="'+(s.oval===1?'#32383c':s.oval===2?'#b8bdc0':'#30353a')+'" stroke-width="'+(s.oval===1?1.6:.8)+'"');
+    const glyph=group(marks[s.symbol],'color="'+fg+'" fill="'+fg+'" transform="translate('+start+' -10) scale('+n(size/22)+')"');
+    const text=word?'<text x="'+n(start+size+6)+'" y="6.3" textLength="'+wordWidth+'" lengthAdjust="spacingAndGlyphs" font-family="Helvetica Neue,Arial,sans-serif" font-size="18.8" font-weight="700" fill="'+fg+'">'+word+'</text>':'';
+    return shell+glyph+text;
+  }
+  function coordsD(d,gap){
+    // Leave room for the wall even in the glass-only control.
+    const corners=[p(-8,53),p(W-48,-5),p(W+7,53),p(W+7,d,28),p(0,d),p(0,0,gap),p(W,d,gap+3),p(0,d,gap+4)];
+    let x=Math.min(...corners.map(a=>a[0]))-13, y=Math.min(...corners.map(a=>a[1]))-11;
+    return [x,y,Math.max(...corners.map(a=>a[0]))-x+13,Math.max(...corners.map(a=>a[1]))-y+11];
+  }
+  function silhouette(d,out=0){
+    const r=53+out;
+    return 'M'+(-out)+' '+d+'V53Q'+(-out)+' '+(-out)+' 53 '+(-out)+'H340Q'+(W+out)+' '+(-out)+' '+(W+out)+' 53V'+d+'Z';
+  }
+  function railEdge(d,e){
+    const pts=[[-e,d],[-e,53]];
+    function arc(a,b,c){
+      for(let i=1;i<=16;i++){const t=i/16,u=1-t;pts.push([0,1].map(k=>u*u*a[k]+2*u*t*b[k]+t*t*c[k]));}
+    }
+    arc([-e,53],[-e,-e],[53,-e]);
+    pts.push([340,-e]);
+    arc([340,-e],[393+e,-e],[393+e,53]);
+    pts.push([393+e,d]);
+    return pts;
+  }
+  function visibleRun(points,side){
+    const runs=[];let run=[];
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      if((p(...b)[0]-p(...a)[0])*side>0){if(!run.length)run.push(a);run.push(b);}
+      else if(run.length){runs.push(run);run=[];}
+    }
+    if(run.length)runs.push(run);
+    return runs;
+  }
+  const route=points=>points.map((a,i)=>(i?'L':'M')+pt(a)).join('');
+  function railRim(d){return route([...railEdge(d,6),...railEdge(d,1).reverse()])+'Z';}
+  function wall(d){
+    const depth=23, outer=railEdge(d,6),inner=railEdge(d,1);
+    const line=(run,z)=>route(run.map(a=>p(...a,z)));
+    function panel(run,shade){
+      return path(route([...run.map(a=>p(...a,1)),...run.slice().reverse().map(a=>p(...a,depth))])+'Z','fill="'+shade+'" stroke="#707579" stroke-width=".5"');
+    }
+    let result=plane(path(railRim(d),'fill="#9da2a4" fill-rule="evenodd" stroke="#767c7f" stroke-width=".65"'),depth);
+    for(const run of visibleRun(inner,1))result+=panel(run,'#d0d3d4');
+    for(const run of visibleRun(outer,-1)){
+      result+=panel(run,'url(#metal)')+path(line(run,3),'fill="none" stroke="#e5e7e8" stroke-width=".8"')+path(line(run,depth-2),'fill="none" stroke="#73797c" stroke-width=".75"');
+    }
+    for(const [a,b] of [[-6,-1],[394,399]]){
+      result+=path(route([p(a,d),p(b,d),p(b,d,depth),p(a,d,depth)])+'Z','fill="url(#cut)" stroke="#686e71" stroke-width=".75"');
+    }
+    return result;
+  }
+  function buttons(){
+    // Positions refer to the active display origin (2.76 mm inside the casing).
+    // Distances between controls are shortened in this illustrative side section.
+    // Their order and individual lengths follow the device drawing.
+    const unit=W/65.08, origin=2.76;
+    let result='';
+    for(const [center,half,shorten] of [[31.67,3.02,100],[45.22,5.60,120]]){
+      const start=(center-origin-half)*unit-shorten, length=half*2*unit;
+      for(const [x,z,height,fill] of [[-6.1,10.1,8.6,'#62676a'],[-8.75,9.2,8.3,'#454a4d'],[-9.2,9,6.6,'#d7dadb']]){
+        const a=p(x,0);
+        result+=group(rect(start,z,length,height,height/2,'fill="'+fill+'" stroke="#585d60" stroke-width=".65"'),'transform="matrix(.52 .48 0 1 '+pt(a)+')"');
+      }
+    }
+    return result;
+  }
+  function render(key,index){
+    const s={...base,[key]:index};
+    // A longer, identical section in the three chassis comparisons exposes the
+    // two side controls. Other decisions use the shallow slice in the reference.
+    const hardware=key==='body', d=hardware?178:104, gap=hardware?117:87;
+    const lowerDepth=d, view=coordsD(d,gap);
+    const lowerOutline='M0 0H393V'+lowerDepth+'H0Z';
+    let lower=path(lowerOutline,'fill="white"');
+    if(s.surface===1){
+      lower+=rect(24,62,81,3.1,1.55,'fill="#d8dbdd"')+rect(24,73,49,2.4,1.2,'fill="#e6e8e9"');
+    }else if(s.surface===2){
+      lower+=path(lowerOutline,'fill="#f3f4f4"')+path(lowerOutline,'fill="url(#grain)"');
+    }else if(s.surface===3){
+      lower+='<svg x="0" y="0" width="393" height="'+lowerDepth+'" overflow="hidden"><g transform="rotate(-13 180 85)"><ellipse cx="92" cy="79" rx="127" ry="38" fill="url(#blur)"/><ellipse cx="272" cy="99" rx="109" ry="26" fill="url(#blur)"/></g></svg>';
+    }
+    if(s.light===3)lower+='<svg width="393" height="'+lowerDepth+'" overflow="hidden">'+path(lowerOutline,'fill="#d0d3d5"')+'<ellipse cx="'+cx+'" cy="'+cy+'" rx="155" ry="72" fill="url(#focus)"/></svg>';
+    const paper=lower;
+    lower+=img('status',0,0,393,1179);
+    let focus='';
+    if(s.light===1)focus=rect(-bw/2-3,-bh/2-3,bw+6,bh+6,bh/2+3,'fill="none" stroke="#646b6e" stroke-width=".95"');
+    if(s.light===2)focus=rect(-bw/2-2,-bh/2+1,bw+4,bh+3,bh/2+1,'fill="#4b5255" opacity=".55" filter="url(#badgeShadow)"');
+    const mountedBadge=group(focus+badge(s),'transform="translate('+cx+' '+cy+')"');
+    lower+=mountedBadge;
+    lower+=path(lowerOutline,'fill="none" stroke="#64696b" stroke-width="1.15"')+path('M0 '+lowerDepth+'h393v3H0z','fill="#555a5c" stroke="#474b4f" stroke-width=".7"');
+    const mask=img('sensor',401/3,11,377/3,377);
+    const glassOuter=silhouette(d);
+    const cut=path('M0 '+d+'h393v3H0z','fill="url(#cut)" stroke="#5b6264" stroke-width="1"');
+    const face=path(glassOuter,'fill="url(#glass)" stroke="#25292c" stroke-width="1.6"');
+    const rim=path('M4 '+(d-3)+'V53Q4 4 54 4H339Q389 4 389 54V'+(d-3),'fill="none" stroke="#9b9fa1" stroke-width=".85"');
+    let upper=plane(cut+face+rim+mask,0);
+    if(s.body){
+      upper=wall(d)+(s.body===2?buttons():'')+
+        plane(path(railRim(d),'fill="url(#cut)" fill-rule="evenodd" stroke="#5d6366" stroke-width=".9"'),0)+upper;
+    }
+    return {view, art:plane(lower,gap)+upper, upper, paper, mountedBadge, state:s};
+  }
+  function svg(view,art,title,description){
+    return '<svg '+ns+' width="'+Math.round(view[2]*2)+'" height="'+Math.round(view[3]*2)+'" viewBox="'+view.map(n).join(' ')+'" role="img" aria-labelledby="t d"><title id="t">'+title+'</title><desc id="d">'+description+'</desc><metadata>The camera matches exploded-view.svg. Where present, the status items and visible Dynamic Island silhouette are from verified iPhone 15 Pro simulator pixels. Chassis proportions, sample marks and lighting are illustrative.</metadata><defs>'+defs+(art.includes('url(#grain)')?grainDef:'')+'</defs>'+art+'</svg>';
+  }
+  function scene(key,index){
+    const {view,art}=render(key,index);const g=groups.find(g=>g.id===key);
+    return svg(view,art,g.en+' — '+g.choices[index][1],'A static exploded iPhone 15 Pro section. Dynamic Island aligns with a sample brand capsule beneath it. Only '+g.en.toLowerCase()+' varies in this study.');
+  }
+  function detail(key,index){
+    const s={...base,[key]:index};
+    if(key==='body'){
+      const {upper}=render(key,index);
+      return {view:[8,17,99,94],art:upper};
+    }
+    if(key==='surface'||key==='light'){
+      const g=render(key,index);
+      const view=key==='surface'?[12,52,235,50]:[100,0,193,65];
+      const edge=rect(...view,0,'fill="none" stroke="#c3c6c8" stroke-width="1"');
+      return {view,art:g.paper+(key==='light'?g.mountedBadge:'')+edge};
+    }
+    return {view:[-66,-21,132,42],art:badge(s)};
+  }
+  function swatch(key,index){
+    const {view,art}=detail(key,index);
+    return svg(view,art,'Study detail','Enlarged detail for comparing the options.');
+  }
+  function fit(view,x,y,w,h){
+    const scale=Math.min(w/view[2],h/view[3]);
+    return 'translate('+pt([x+(w-scale*view[2])/2,y+(h-scale*view[3])/2])+') scale('+n(scale)+') translate('+pt([-view[0],-view[1]])+')';
+  }
+  function board(key){
+    const g=groups.find(g=>g.id===key), row=key==='body'?330:260;
+    const h=65+row*g.choices.length, w=1080;
+    let art=rect(0,0,w,h,0,'fill="#fff"')+'<text x="24" y="46" font-family="Helvetica Neue,Arial,sans-serif" font-size="32" font-weight="700" fill="#222">'+g.title+'</text>';
+    g.choices.forEach(([ru],i)=>{
+      const y=68+row*i, sc=render(key,i), de=detail(key,i);
+      art+=path('M24 '+y+'h1032','fill="none" stroke="#c1c5c7" stroke-width="1"');
+      art+='<text x="24" y="'+(y+37)+'" font-family="Helvetica Neue,Arial,sans-serif" font-size="25" fill="#222"><tspan font-weight="700">'+g.code+(i+1)+'</tspan> · '+ru+'</text>';
+      const clip='zoom'+i;
+      art+='<defs><clipPath id="'+clip+'">'+rect(...de.view,0,'fill="white"')+'</clipPath></defs>';
+      art+=group(group(de.art,'clip-path="url(#'+clip+')"'),'transform="'+fit(de.view,26,y+54,345,row-75)+'"');
+      art+=group(sc.art,'transform="'+fit(sc.view,390,y+8,664,row-15)+'"');
+    });
+    return svg([0,0,w,h],art,g.title,'Независимые варианты группы '+g.title+'. Увеличенная деталь и вид в сцене.');
+  }
+  return {groups,render,svg,scene,swatch,board,badge,base};
+}
+
+</script>
+<script>
+const model=studyModel();
+const seen={},picks={};
+let active='symbol';
+const $=id=>document.getElementById(id);
+const source=text=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(text);
+function groupInfo(){return model.groups.find(g=>g.id===active);}
+function show(){
+  const g=groupInfo(), i=seen[active]??0, code=g.code+(i+1);
+  $('groups').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===active)));
+  $('scene').src=source(model.scene(active,i));
+  $('scene').alt='Разрез iPhone с Dynamic Island и овальным знаком под стеклом. '+g.title+' — '+g.choices[i][0]+'.';
+  $('caption').textContent=code+' · '+g.choices[i][0];
+  const options=$('options');options.style.setProperty('--n',g.choices.length);options.replaceChildren();
+  g.choices.forEach(([title],j)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(j===i));
+    const sw=document.createElement('span');sw.className='sample';const im=document.createElement('img');im.alt='';im.src=source(model.swatch(active,j));sw.append(im);
+    const name=document.createElement('span');name.className='optname';name.textContent=(picks[active]?.has(j)?'✓ ':'')+g.code+(j+1)+' · '+title;b.append(sw,name);
+    b.onclick=()=>{seen[active]=j;show();options.children[j].focus({preventScroll:true});};options.append(b);
+  });
+  const marked=picks[active]?.has(i)??false;
+  $('pick').textContent=marked?'Снять отметку '+code:'Отметить '+code;
+  $('pick').setAttribute('aria-pressed',String(marked));
+  const selected=model.groups.filter(x=>picks[x.id]?.size).map(x=>[...picks[x.id]].sort((a,b)=>a-b).map(i=>x.code+(i+1)).join(', '));
+  $('picks').textContent=selected.join(' · ');
+}
+for(const g of model.groups){const b=document.createElement('button');b.type='button';b.textContent=g.title;b.dataset.group=g.id;b.onclick=()=>{active=g.id;show()};$('groups').append(b);}
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{
+  $('canvas').classList.toggle('dark',b.dataset.bg==='dark');
+  document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+});
+$('pick').onclick=()=>{const i=seen[active]??0;const set=picks[active]??=new Set();if(set.has(i))set.delete(i);else set.add(i);show()};
+show();
+</script></body></html>
