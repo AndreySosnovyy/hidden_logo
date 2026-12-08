@@ -1,128 +1,130 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hidden_logo/hidden_logo.dart';
 import 'package:hidden_logo/src/device_info_service.dart';
+import 'package:hidden_logo/src/parser.dart';
 
-import '../support/sdk_material.dart';
+import '../utils.dart';
 
 void main() {
-  // Independent measurements from Apple's CoreSimulator framebuffer PDFs:
-  // 12/12 Pro: C97EA923-E28B-451F-9811-98D8F88F27C2, bottom 95.997 px;
-  // 12 Pro Max: FD5FF41B-8FF7-4AFC-8F61-A8EC5F8E72FA, bottom 96.001 px;
-  // 12 mini: B189ED7C-CF48-4E4D-B70B-1BD1F1C1C007, bottom 103.052 px.
-  // The exposed rows below are in each mask's standard render pixel grid.
-  // These fixtures require neither Apple tools nor the PDFs when running tests.
-  const fixtures = [
-    (
-      identifier: 'iPhone13,2',
-      standardRenderSize: Size(1170, 2532),
-      displaySize: Size(1170, 2532),
-      zoomRenderSize: Size(1125, 2436),
-      exposedRow: 96,
-    ),
-    (
-      identifier: 'iPhone13,3',
-      standardRenderSize: Size(1170, 2532),
-      displaySize: Size(1170, 2532),
-      zoomRenderSize: Size(1125, 2436),
-      exposedRow: 96,
-    ),
-    (
-      identifier: 'iPhone13,4',
-      standardRenderSize: Size(1284, 2778),
-      displaySize: Size(1284, 2778),
-      zoomRenderSize: Size(1125, 2436),
-      exposedRow: 96,
-    ),
-    (
-      identifier: 'iPhone13,1',
-      standardRenderSize: Size(1125, 2436),
-      displaySize: Size(1080, 2340),
-      zoomRenderSize: Size(960, 2079),
-      exposedRow: 103,
-    ),
-  ];
+  // Xcode 27A266a framebufferMask PDFs, identified by filename in the fixture.
+  // Each entry in opaqueWidths is the narrowest fully hidden, centered span
+  // (in standard render pixels) across all rows of one logical point. The
+  // antialiased boundary is excluded. Widths decrease towards the bottom.
+  final masks = (jsonDecode(
+    File('test/fixtures/notch_masks.json').readAsStringSync(),
+  ) as List)
+      .cast<Map<String, dynamic>>();
 
-  for (final fixture in fixtures) {
-    for (final zoomed in [false, true]) {
-      testWidgets(
-          '${fixture.identifier} keeps a max-height rounded logo inside the '
-          'notch (${zoomed ? 'zoomed' : 'standard'})', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        DeviceInfoService.setMockMachineIdentifier(fixture.identifier);
-        final renderSize =
-            zoomed ? fixture.zoomRenderSize : fixture.standardRenderSize;
-        tester.view.devicePixelRatio = 3;
-        tester.view.physicalSize = renderSize;
-        tester.view.display.size = fixture.displaySize;
-        addTearDown(() {
-          debugDefaultTargetPlatformOverride = null;
-          DeviceInfoService.reset();
-          tester.view.reset();
-          tester.view.display.reset();
-        });
+  test('measured profiles cover all supported notch identifiers', () {
+    final measured = masks.expand(
+      (mask) => (mask['identifiers'] as List).cast<String>(),
+    );
+    expect(
+      measured,
+      unorderedEquals([
+        ...TestUtils.iPhonesWithNotch.map(TestUtils.getMachineIdentifier),
+        'iPhone10,3', // iPhone X alias
+        'iPhone11,6', // iPhone XS Max alias
+      ]),
+    );
+  });
 
-        const captureKey = ValueKey('notch capture');
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: captureKey,
-            child: HiddenLogo(
-              body: const ColoredBox(color: Colors.white),
-              notchBuilder: (_, constraints) => Container(
-                // Stay within the notch's flat middle so this test isolates
-                // its bottom edge from the caller's corner-radius choice.
-                width: 100,
-                height: constraints.maxHeight,
-                decoration: BoxDecoration(
-                  color: const Color(0xffff00ff),
-                  borderRadius: BorderRadius.circular(12),
+  for (final mask in masks) {
+    final dpr = mask['dpr'] as int;
+    final standardWidth = mask['standardWidth'] as int;
+    final displayWidth = mask['displayWidth'] as int;
+    final opaqueWidths = (mask['opaqueWidths'] as List).cast<int>();
+    for (final id in (mask['identifiers'] as List).cast<String>()) {
+      for (final viewWidth in [standardWidth, mask['zoomWidth'] as int]) {
+        final mode = viewWidth == standardWidth ? 'standard' : 'synthetic Zoom';
+        testWidgets('$id contains a filled notch ($mode, width $viewWidth)',
+            (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          DeviceInfoService.setMockMachineIdentifier(id);
+          tester.view.devicePixelRatio = dpr.toDouble();
+          // Only the portrait width participates in Display Zoom scaling.
+          Size portrait(int width) => Size(width.toDouble(), width * 2.0);
+          tester.view.physicalSize = portrait(viewWidth);
+          tester.view.display.size = portrait(displayWidth);
+          final key = GlobalKey();
+          try {
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: key,
+                child: HiddenLogo(
+                  body: const ColoredBox(color: Color(0xffffffff)),
+                  notchBuilder: (_, __) => const SizedBox.expand(
+                    child: ColoredBox(color: Color(0xffff0000)),
+                  ),
+                  dynamicIslandBuilder: (_, __) => const SizedBox.shrink(),
                 ),
               ),
-              dynamicIslandBuilder: (_, __) => const SizedBox.shrink(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(captureKey),
-        );
-        await tester.runAsync(() async {
-          // Map both UI sizes onto the independently measured mask grid,
-          // including the mini's standard render grid before downsampling.
-          final image = await boundary.toImage(
-            pixelRatio: 3 * fixture.standardRenderSize.width / renderSize.width,
-          );
-          try {
-            final pixels =
-                (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-            List<int> pixel(int x, int y) => List.generate(
-                  4,
-                  (channel) => pixels.getUint8(
-                    (y * image.width + x) * 4 + channel,
-                  ),
-                );
-            final centerX = image.width ~/ 2;
-            // Guard against hiding the logo entirely as a false-positive fix.
-            expect(pixel(centerX, 60), [255, 0, 255, 255]);
-            for (var y = fixture.exposedRow; y < fixture.exposedRow + 8; y++) {
-              for (var x = centerX - 25; x <= centerX + 25; x++) {
-                expect(
-                  pixel(x, y),
-                  [255, 255, 255, 255],
-                  reason: 'Logo paint escaped the physical notch at ($x, $y)',
-                );
+            );
+            await tester.pumpAndSettle();
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(key),
+            );
+            await tester.runAsync(() async {
+              final layer = boundary.debugLayer! as OffsetLayer;
+              final image = await layer.toImage(
+                Rect.fromLTWH(0, 0, viewWidth / dpr, 64),
+                pixelRatio: dpr.toDouble(),
+              );
+              try {
+                final pixels = (await image.toByteData(
+                  format: ui.ImageByteFormat.rawRgba,
+                ))!;
+                var painted = 0;
+                for (var y = 0; y < image.height; y++) {
+                  // Map the whole rendered pixel to the standard mask. Taking
+                  // the deepest band covers its full height in synthetic Zoom.
+                  final band =
+                      ((y + 1) * standardWidth - 1) ~/ (viewWidth * dpr);
+                  final span =
+                      band < opaqueWidths.length ? opaqueWidths[band] : 0;
+                  final left =
+                      (standardWidth - span) / 2 * viewWidth / standardWidth;
+                  final right = viewWidth - left;
+                  for (var x = 0; x < image.width; x++) {
+                    final offset = (y * image.width + x) * 4;
+                    if (pixels.getUint8(offset) <=
+                        pixels.getUint8(offset + 1)) {
+                      continue;
+                    }
+                    painted++;
+                    if (x < left || x + 1 > right) {
+                      fail('Logo escaped the opaque notch at ($x, $y)');
+                    }
+                  }
+                }
+                // The full rectangle must paint, at both render widths.
+                // Exclude the fractional pixel at either end of each axis.
+                final bounds =
+                    HiddenLogoParser(machineIdentifier: id).logoConstraints;
+                final scale = dpr * viewWidth / standardWidth;
+                final width = (bounds.maxWidth * scale).floor() - 1;
+                final height = (bounds.maxHeight * scale).floor() - 1;
+                expect(painted, greaterThanOrEqualTo(width * height));
+              } finally {
+                image.dispose();
               }
-            }
+            });
           } finally {
-            image.dispose();
+            await tester.pumpWidget(const SizedBox.shrink());
+            debugDefaultTargetPlatformOverride = null;
+            DeviceInfoService.reset();
+            tester.view.reset();
+            tester.view.display.reset();
           }
         });
-        await tester.pumpWidget(const SizedBox.shrink());
-        debugDefaultTargetPlatformOverride = null;
-      });
+      }
     }
   }
 }

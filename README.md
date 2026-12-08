@@ -69,8 +69,8 @@ by the widget. They define `maxWidth` and `maxHeight` where you can draw and rem
 Use the supplied constraints when sizing your logo. See the
 [example app](example/README.md) for notch and Dynamic Island builders.
 
-Also do not forget to define the `BorderRadius` property for your Notch logo widget,
-so it nicely fits under the hardware barrier and is non-visible when not intended to.<br>
+A Notch logo can fill the entire rectangle within the supplied constraints,
+including its corners.<br>
 
 ## Additional information
 

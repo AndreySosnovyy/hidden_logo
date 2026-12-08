@@ -110,7 +110,7 @@ void main() {
       'iPhone14,5',
       const Size(1125, 2436),
       const Size(1170, 2532),
-      const Size(155.7692307692, 31.7307692308),
+      const Size(129.8076923077, 28.8461538462),
       0.0
     ),
     (
@@ -124,21 +124,21 @@ void main() {
       'iPhone13,1',
       const Size(1125, 2436),
       const Size(1080, 2340),
-      const Size(226, 33.3),
+      const Size(191, 32),
       0.0,
     ),
     (
       'iPhone13,1',
       const Size(960, 2079),
       const Size(1080, 2340),
-      const Size(192.8533333333, 28.416),
+      const Size(162.9866666667, 27.3066666667),
       0.0,
     ),
     (
       'iPhone14,4',
       const Size(960, 2079),
       const Size(1080, 2340),
-      const Size(149.3333333333, 31.9146666667),
+      const Size(122.88, 29.0133333333),
       0.0,
     ),
   ]) {

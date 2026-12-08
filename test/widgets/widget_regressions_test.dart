@@ -241,7 +241,7 @@ void main() {
 
   for (final fixture in [
     ('iPhone15,2', const Size(120, 34.7), 12.3),
-    ('iPhone10,6', const Size(209, 30), 0.0),
+    ('iPhone10,6', const Size(174, 28), 0.0),
   ]) {
     regressionTest(
         '${fixture.$1} constrains oversized logos and preserves offset',

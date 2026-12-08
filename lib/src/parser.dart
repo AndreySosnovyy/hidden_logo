@@ -378,15 +378,15 @@ class HiddenLogoParser {
   ///
   /// Returns [BoxConstraints] that define the maximum dimensions for logo
   /// rendering behind the hardware barrier on supported models. Dynamic Island
-  /// logos are clipped to a capsule; notch logos need suitable rounded corners
-  /// supplied by their builder. These are standard-layout values; the widget
+  /// logos are clipped to a capsule. A notch logo can fill its entire rectangle,
+  /// including the corners. These are standard-layout values; the widget
   /// scales them when Display Zoom reduces the view rendering size.
   ///
   /// Different iPhone models have different constraint values:
-  /// - **iPhone X series**: 30.0×209.0 or 33.0×230.0 depending on model
-  /// - **iPhone 12 series**: 31.0×211.0, or 33.3×226.0 for the mini
-  /// - **iPhone 13/13 Pro/13 Pro Max, 14/14 Plus, 16e/17e**: 33.0×162.0
-  /// - **iPhone 13 mini**: 37.4×175.0
+  /// - **iPhone X through 11 Pro Max**: 28.0×174.0, or 31.0×190.0 for XR/11
+  /// - **iPhone 12 series**: 30.0×175.0, or 32.0×191.0 for the mini
+  /// - **iPhone 13/13 Pro/13 Pro Max, 14/14 Plus, 16e/17e**: 30.0×135.0
+  /// - **iPhone 13 mini**: 34.0×144.0
   /// - **Dynamic Island models through iPhone 17**: 34.7×120.0
   /// - **iPhone 18 Pro/Pro Max**: 34.0×93.0
   ///
@@ -400,13 +400,15 @@ class HiddenLogoParser {
   /// final maxHeight = constraints.maxHeight; // e.g., 34.7 for iPhone 15 Pro
   /// ```
   BoxConstraints get logoConstraints {
+    // For each notch group, use the largest-area whole-point rectangle whose
+    // sides and bottom have 1 pt of clearance in every framebuffer mask.
     switch (currentIPhone) {
       case DeviceModel.iPhoneX:
       case DeviceModel.iPhoneXs:
       case DeviceModel.iPhoneXsMax:
       case DeviceModel.iPhone11Pro:
       case DeviceModel.iPhone11ProMax:
-        return const BoxConstraints(maxHeight: 30.0, maxWidth: 209.0);
+        return const BoxConstraints(maxHeight: 28.0, maxWidth: 174.0);
 
       case DeviceModel.iPhone13Pro:
       case DeviceModel.iPhone13ProMax:
@@ -415,24 +417,22 @@ class HiddenLogoParser {
       case DeviceModel.iPhone13:
       case DeviceModel.iPhone16e:
       case DeviceModel.iPhone17e:
-        return const BoxConstraints(maxHeight: 33.0, maxWidth: 162.0);
+        return const BoxConstraints(maxHeight: 30.0, maxWidth: 135.0);
 
       case DeviceModel.iPhoneXr:
       case DeviceModel.iPhone11:
-        return const BoxConstraints(maxHeight: 33.0, maxWidth: 230.0);
+        return const BoxConstraints(maxHeight: 31.0, maxWidth: 190.0);
 
       case DeviceModel.iPhone12:
       case DeviceModel.iPhone12Pro:
       case DeviceModel.iPhone12ProMax:
-        // Inset the flat bottom of the approximately 32-point notch by 1 point.
-        return const BoxConstraints(maxHeight: 31.0, maxWidth: 211.0);
+        return const BoxConstraints(maxHeight: 30.0, maxWidth: 175.0);
 
       case DeviceModel.iPhone12Mini:
-        // The standard render mask ends at approximately 34.35 logical points.
-        return const BoxConstraints(maxHeight: 33.3, maxWidth: 226.0);
+        return const BoxConstraints(maxHeight: 32.0, maxWidth: 191.0);
 
       case DeviceModel.iPhone13Mini:
-        return const BoxConstraints(maxHeight: 37.4, maxWidth: 175.0);
+        return const BoxConstraints(maxHeight: 34.0, maxWidth: 144.0);
 
       case DeviceModel.iPhone14Pro:
       case DeviceModel.iPhone14ProMax:

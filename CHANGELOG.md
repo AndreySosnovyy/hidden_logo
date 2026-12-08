@@ -1,3 +1,8 @@
+## Unreleased
+
+* Reduce the maximum notch logo dimensions so a filled rectangle, including its
+  corners, stays inside the cutout on all 19 supported notch models.
+
 ## 1.3.2
 
 * Restore the original README sections and practical tips with current usage and compatibility information.
