@@ -42,6 +42,11 @@ class RoutingTests(unittest.TestCase):
                      "new-project-file", "lib/native/bridge.swift"):
             self.assertEqual(checks_for([path]), ALL)
 
+    def test_all_platforms_and_dart_still_select_the_full_matrix(self):
+        checks = checks_for(["lib/hidden_logo_stub.dart", "ios/hidden_logo.podspec"])
+        self.assertIn("pixel", checks)
+        self.assertTrue(workflow_outputs(checks)["full"])
+
     def test_rename_checks_both_old_and_new_paths(self):
         self.assertEqual(checks_for(["example/linux/a", "example/windows/a"]),
                          {"windows", "linux"})

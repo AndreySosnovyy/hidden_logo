@@ -9,7 +9,8 @@ from pathlib import Path
 DESKTOP = {"linux", "macos", "windows"}
 PLATFORMS = DESKTOP | {"android", "ios", "web"}
 DART = {"test", "readme", "package"}
-ALL = PLATFORMS | DART | {"pixel"}
+FLUTTER_CHECKS = PLATFORMS | DART
+ALL = FLUTTER_CHECKS | {"pixel"}
 
 
 def checks_for(paths, readme_changed=True):
@@ -42,7 +43,7 @@ def checks_for(paths, readme_changed=True):
             checks.add("pixel")
         else:
             return ALL
-    return checks
+    return ALL if FLUTTER_CHECKS <= checks else checks
 
 
 def readme_examples(text):
