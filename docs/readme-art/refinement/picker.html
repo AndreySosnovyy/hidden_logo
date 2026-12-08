@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Рамка, свет и фирменный знак hidden_logo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#20242a);font:15px/1.35 var(--font-sans,system-ui,sans-serif)}
+main{max-width:970px;margin:0 auto}nav,.bar,.opts,.modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav{margin:0 0 9px}button{font:inherit;cursor:pointer;color:inherit;background:var(--card,#fafafa);border:1px solid var(--border,#bbb);border-radius:5px;padding:5px 9px}button:focus-visible{outline:2px solid var(--ring,#356bbc);outline-offset:1px}
+button[aria-pressed=true]{border-color:var(--foreground,#20242a);box-shadow:inset 0 0 0 1px var(--foreground,#20242a)}
+.bar{justify-content:space-between;margin:9px 0}.bar strong{font-size:15px}.modes{gap:4px}.modes button{font-size:12px;padding:4px 7px}
+.canvas{background:#fff;text-align:center;line-height:0}.canvas.dark{background:#101418}.canvas img{width:100%;height:auto;object-fit:contain}
+.opts{align-items:stretch;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:7px}.opts button{text-align:left;overflow:hidden;padding:4px 5px 6px}
+.sample{background:white;border-radius:2px;display:grid;place-items:center;height:49px}.sample img{width:100%;height:100%;max-height:48px;object-fit:contain}
+.optname{display:block;font-size:13px;font-weight:600;line-height:1.28;margin:5px 1px 0}
+.footer{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.footer button{font-size:13px}
+#picks{font-family:var(--font-mono,monospace);user-select:all;overflow-wrap:anywhere}
+@media(min-width:1000px){body{padding:10px}}@media(max-width:540px){nav{gap:4px}nav button{font-size:12px;padding:5px 7px}.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sample{height:36px}.sample img{max-height:35px}.optname{font-size:12px}.bar{margin:6px 0}.bar strong{font-size:14px}.footer{margin-top:8px}}
+.note{font-size:13px;margin:0 0 7px;line-height:1.35}.bar{margin-bottom:3px}.sample img{background:white}
+</style></head>
+<body><main>
+<nav id="groups" aria-label="Что сравнить"></nav>
+<div class="canvas" id="canvas"><img id="scene" alt=""></div>
+<div class="bar"><strong id="caption" aria-live="polite"></strong><div class="modes" role="group" aria-label="Фон страницы"><button data-bg="light" aria-pressed="true">Белый фон</button><button data-bg="dark" aria-pressed="false">Тёмный</button></div></div>
+<p class="note" id="note"></p>
+<div class="opts" id="options" role="group" aria-label="Варианты одной детали"></div>
+<div class="footer"><button id="pick" type="button"></button><span id="picks" aria-live="polite"></span></div>
+</main>
+<script id="model">
+function studyModel() {
+  const assets = {"status": "data:image/png;base64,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", "island": "data:image/png;base64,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"};
+  const groups = [
+    {id:'brand', code:'Б', title:'Имя и знак', en:'Names and marks', choices:[
+      ['Orbit','Спутник на эллиптической орбите'],['Comet','Ядро кометы и два следа'],['Cosmos','Два рукава спиральной галактики'],['Orion','Три звезды пояса Ориона'],
+      ['Delta','Треугольное крыло и сопло'],['Plume','Факел ракетного двигателя'],['Atlas','Небесный свод на опоре'],['Helios','Солнечный диск с лучами']]},
+    {id:'glass', code:'БЛ', title:'Стекло', en:'Glass reflections', choices:[
+      ['Окно','Широкое отражение большого источника'],['Софтбокс','Чёткая светлая полоса и мягкое второе отражение'],['Скользящий свет','Отражение усиливается к боковой грани']]},
+    {id:'finish', code:'Д', title:'Металл', en:'Frame finish', choices:[
+      ['Натуральный','Светлая сатиновая боковина'],['Графитовый','Более тёмный нейтральный металл'],['Мелкий сатин','Та же светлая поверхность с продольной обработкой']]},
+    {id:'height', code:'В', title:'Высота', en:'Screen depth', choices:[
+      ['Исходная','178 логических пикселей нижней поверхности'],['На 12% больше','199 логических пикселей'],['На 24% больше','221 логический пиксель']]},
+    {id:'layout', code:'М', title:'Вёрстка', en:'Defocused layout', choices:[
+      ['Лента','Повторяющиеся строки с миниатюрами'],['Страница','Заголовок, колонка текста и изображение'],['Карточки','Две карточки с подписями'],['Сводка','Колонки значений и короткие строки']]},
+    {id:'blur', code:'Р', title:'Размытие', en:'Defocus', choices:[
+      ['Мягкое','Структура легко различима'],['Сильное','Читается ритм строк'],['Глубокое','Остаются крупные группы']]},
+    {id:'color', code:'Ц', title:'Цвет овала', en:'Capsule color', choices:[
+      ['Графит','#30353A'],['Ночное небо','#24394F'],['Петроль','#245354'],['Слива','#503A4E'],['Обожжённая медь','#794B3C']]},
+    {id:'shadow', code:'Т', title:'Тень', en:'Shadow shape', choices:[
+      ['Исходная','Тень по контуру из предыдущего раунда'],['Контактная','Узкая и плотная у нижней кромки'],['Рассеянная','Шире и мягче вокруг всего овала'],['Двухслойная','Плотный контакт и мягкий дальний край']]},
+    {id:'tone', code:'ОТ', title:'Оттенок тени', en:'Shadow tint', choices:[
+      ['Нейтральный','#4B5255'],['Холодный сланец','#34536B'],['Тёплая умбра','#6B4E40']]}
+  ];
+  const base={brand:0,glass:0,finish:0,height:1,layout:0,blur:1,color:0,shadow:0,tone:0};
+  const get=id=>groups.find(g=>g.id===id);
+  // Apple iPhone 15 Pro Dimensional Drawings, sheet 1. Manufacturer dimensions
+  // are in mm. Bevel light, finish and the open display separation are illustrative.
+  const spec={activeWidth:65.08,bodyWidth:70.60,glassWidth:68.60,thickness:8.25,
+    buttonWidth:2.66,buttonThrow:.45,buttonCenterFromRear:4.12,
+    buttons:[{center:31.67,length:6.04},{center:45.22,length:11.20}]};
+  const W=393,unit=W/spec.activeWidth,activeInset=(spec.bodyWidth-spec.activeWidth)/2;
+  const outer=activeInset*unit,glassOver=(spec.glassWidth-spec.activeWidth)/2*unit;
+  const glassInset=(spec.bodyWidth-spec.glassWidth)/2;
+  // Cut just after volume-up at 50.82 mm, before volume-down starts at 53.82 mm.
+  const cut=(52.6-activeInset)*unit;
+  const bw=116,bh=30,cx=W/2,cy=29.5;
+  const fills=get('color').choices.map(c=>c[1]), tones=get('tone').choices.map(c=>c[1]);
+  const names=get('brand').choices.map(c=>c[0]), wordWidths=[47,57,65,49,46,54,46,55];
+  const marks=[
+    '<g fill="none" stroke="currentColor" stroke-width="2.7"><ellipse cx="11" cy="11.5" rx="10" ry="5.6" transform="rotate(-32 11 11.5)"/></g><circle cx="11" cy="11.5" r="2.7"/><circle cx="18.2" cy="5.4" r="2.8"/>',
+    '<path d="M.6 1.1 16.8 7a7 7 0 1 1-8.6 9.5L4 8.8 12.8 14l-2.2-4.1Z"/><path d="m1 9.4 4.7 2.8 3.2 6.5-2.6-2.4z"/>',
+    '<defs><path id="spiralArm" d="M9.4 8.4C10.8 4 16.3 1.8 20.8 4.9 17.8-.6 10 .2 7.2 4.5 5.5 7.1 6.7 9 9.4 8.4Z"/></defs><use xlink:href="#spiralArm"/><use xlink:href="#spiralArm" transform="rotate(120 11 11)"/><use xlink:href="#spiralArm" transform="rotate(240 11 11)"/><circle cx="11" cy="11" r="2.5"/>',
+    '<path d="M4.6 12.1l1.5 3.4 3.4 1.5-3.4 1.5-1.5 3.4-1.5-3.4L0 17l3.1-1.5ZM11 6l1.5 3.5L16 11l-3.5 1.5L11 16l-1.5-3.5L6 11l3.5-1.5ZM17.6 0l1.4 3.2L22 4.7l-3 1.4-1.4 3.3-1.5-3.3L13 4.7l3.1-1.5Z"/>',
+    '<path fill-rule="evenodd" d="M11 0 22 17l-7.8-2.6H7L0 17Zm0 6.3L7.8 11h6.4Z"/><path d="M8.2 16.6h5.6L11 22z"/>',
+    '<g transform="rotate(34 11 11)"><path fill-rule="evenodd" d="M11 0c3.4 2.7 5.1 6.4 4.8 10.4l3.3 4v3l-5.3-2.6H8.2l-5.3 2.6v-3l3.3-4C5.9 6.4 7.6 2.7 11 0Zm0 5.6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/><path d="M8.7 16h4.6L11 22z"/></g>',
+    '<path d="M2 9a9 9 0 0 1 18 0Z"/><path d="m2 10.8 9 4.2 9-4.2v3.7l-7 3.6v3.4H9v-3.4l-7-3.6Z"/>',
+    '<circle cx="11" cy="11" r="4.7"/><g stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M11 1v2.6m0 14.8V21M1 11h2.6m14.8 0H21M4 4l1.8 1.8m10.4 10.4L18 18M4 18l1.8-1.8M16.2 5.8 18 4"/></g>'
+  ];
+  const rnd=v=>Math.round(v*1000)/1000, xy=p=>p.map(rnd).join(' ');
+  const path=(d,a)=>'<path d="'+d+'" '+a+'/>';
+  const rect=(x,y,w,h,r,a)=>'<rect x="'+rnd(x)+'" y="'+rnd(y)+'" width="'+rnd(w)+'" height="'+rnd(h)+'" rx="'+rnd(r)+'" '+a+'/>';
+  const g=(a,t='')=>'<g '+t+'>'+a+'</g>';
+  const transform=m=>'transform="matrix('+m.map(rnd).join(' ')+')"';
+  // Complete the reference's two axes to an orthographic camera with a common scale.
+  const ax=.91,ay=-.20,bx=.52,by=.48, dot=ax*ay+bx*by;
+  const diff=ax*ax+bx*bx-ay*ay-by*by, zy=Math.sqrt((diff+Math.sqrt(diff*diff+4*dot*dot))/2), zx=-dot/zy;
+  const P=(x,y,z=0)=>[ax*x+bx*y+zx*z,ay*x+by*y+zy*z];
+  const plane=(s,z=0,shift=0)=>g(s,transform([ax,ay,bx,by,zx*z,zy*z+shift]));
+  const route=pts=>pts.map((v,i)=>(i?'L':'M')+xy(v)).join(' ');
+  const gap=218;
+  const view=[-13,-91,564,435];
+  const defs='<image id="status" width="1179" height="198" xlink:href="'+assets.status+'"/><image id="sensor" width="377" height="112" xlink:href="'+assets.island+'"/>';
+  function grad(id,stops,x1,y1,x2,y2){
+    return '<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'">'+stops.map(([at,col,op])=>'<stop offset="'+at+'" stop-color="'+col+'" stop-opacity="'+op+'"/>').join('')+'</linearGradient>';
+  }
+  // Dimension drawing, sheet 1, Details A and B. Units below are millimetres.
+  const cornerStations=[[0,17.24],[.05,12.36],[.90,7.58],[3.48,3.48],[7.58,.90],[12.36,.05],[17.24,0]];
+  function edge(inset){
+    const R=17.24, a=activeInset;
+    const curve=cornerStations.map(([x,y])=>[(inset+x*(1-inset/R)-a)*unit,(inset+y*(1-inset/R)-a)*unit]);
+    function smooth(pts){
+      const arr=[];
+      for(let i=0;i<pts.length-1;i++){
+        const A=pts[Math.max(0,i-1)],B=pts[i],C=pts[i+1],D=pts[Math.min(pts.length-1,i+2)];
+        for(let j=0;j<5;j++){
+          const t=j/5;
+          arr.push([0,1].map(k=>.5*(2*B[k]+(-A[k]+C[k])*t+(2*A[k]-5*B[k]+4*C[k]-D[k])*t*t+(-A[k]+3*B[k]-3*C[k]+D[k])*t*t*t)));
+        }
+      }
+      return [...arr,pts.at(-1)];
+    }
+    const left=smooth(curve);
+    return [[left[0][0],cut],...left,...left.toReversed().map(([x,y])=>[W-x,y]),[W-left[0][0],cut]];
+  }
+  function visible(points){
+    const run=[];
+    for(let i=1;i<points.length;i++){
+      if(P(...points[i])[0]>=P(...points[i-1])[0])break;
+      if(!run.length)run.push(points[i-1]);
+      run.push(points[i]);
+    }
+    return run;
+  }
+  const metalTones=[['#a8a9a7','#b8bab8','#8e9291'],['#656969','#7a7d7e','#515655'],['#a8a9a7','#b8bab8','#8e9291']];
+  function metal(s){
+    const c=metalTones[s.finish];
+    const id='side'+s.finish;
+    // A flat titanium sidewall with rounded roll-off, rather than a stack of outlines.
+    const levels=[[0,1.00,'#c7c9c8'],[.14,.81,'#d4d5d3'],[.50,.32,c[1]],[1.055,.06,c[0]],[1.665,0,c[0]],[6.585,0,'url(#'+id+')'],[7.195,.06,c[0]],[7.75,.32,c[2]],[8.11,.81,'#686d6e'],[spec.thickness,glassInset,'#9b9f9e']];
+    const backId='back'+s.finish;
+    let result='<defs>'+grad(id,[[0,c[2],1],[.18,c[1],1],[.37,s.finish===1?'#8d9190':'#d0d3ce',1],[.63,c[0],1],[.87,c[2],1],[1,c[0],1]],0,12,175,145)
+      +grad(backId,[[0,c[0],0],[.30,c[1],0],[.58,c[0],.09],[.83,c[2],.30],[1,c[2],.52]],0,-33,0,124)+'</defs>';
+    const inner=edge(1.70);
+    const far=inner.slice(-2);
+    result+=path(route([...far.map(a=>P(...a,.4*unit)),...far.map(a=>P(...a,8.0*unit)).reverse()])+'Z','fill="url(#'+backId+')"');
+    const side=visible(edge(0)); // Use the same contour samples for each loft ring.
+    const segment=(inset,z)=>edge(inset).slice(0,side.length).map(q=>P(...q,z*unit));
+    for(let i=levels.length-1;i>0;i--){
+      const [z2,e2,paint]=levels[i],[z1,e1]=levels[i-1];
+      result+=path(route([...segment(e1,z1),...segment(e2,z2).reverse()])+'Z','fill="'+paint+'" stroke="'+(paint.startsWith('url')?c[0]:paint)+'" stroke-width=".28"');
+    }
+    // The corner changes normal continuously. A restrained directional lobe
+    // rolls across the machined side there, separate from the cover reflections.
+    for(let i=2;i<side.length;i++){
+      const a=side[i-1],b=side[i],angle=Math.atan2(b[0]-a[0],a[1]-b[1]);
+      const value=Math.sin(angle)*.14+.24*Math.exp(-Math.pow((angle-.41)/.21,2));
+      const points=[P(...a,1.665*unit),P(...b,1.665*unit),P(...b,6.585*unit),P(...a,6.585*unit)];
+      result+=path(route(points)+'Z','fill="white" opacity="'+rnd(value)+'"');
+    }
+    if(s.finish===2){
+      const strip=route([...segment(0,1.665),...segment(0,6.585).reverse()])+'Z';
+      result+='<defs><pattern id="brushing" width="7" height="2.7" patternUnits="userSpaceOnUse" patternTransform="rotate(42.7)"><path d="M0 .6h5.1" stroke="#484e4d" stroke-opacity=".20" stroke-width=".45"/><path d="M2 1.75h5" stroke="white" stroke-opacity=".30" stroke-width=".55"/></pattern></defs>'+path(strip,'fill="url(#brushing)"');
+    }
+    // Narrow end sections of the cut housing. Only exterior dimensions are modeled.
+    for(const dir of [-1,1]){
+      const x=dir<0?-outer:W+outer;
+      const shape=levels.map(([z,e])=>P(x-dir*e*unit,cut,z*unit));
+      const inside=x-dir*1.35*unit;
+      result+=path(route([...shape,P(inside,cut,spec.thickness*unit),P(inside,cut,0)])+'Z','fill="'+c[2]+'" stroke="'+c[0]+'" stroke-width=".4"');
+    }
+    // A single dielectric break crosses the straight sidewall only.
+    const seamFrom=(14.0-activeInset)*unit;
+    const seam=P(-outer,seamFrom,1.665*unit);
+    result+=g(rect(0,0,.60*unit,4.92*unit,.25,'fill="#656b6a" opacity=".65"'),transform([bx,by,zx,zy,...seam]));
+    result+='<defs>'+grad('keyFace',[[0,'#f1f1ec',1],[.18,'#d7dad8',1],[.50,c[1],1],[.86,c[0],1],[1,c[2],1]],0,0,0,spec.buttonWidth*unit)+'</defs>';
+    for(const {center,length} of spec.buttons){
+      const start=(center-activeInset-length/2)*unit;
+      const buttonWidth=spec.buttonWidth*unit, z=(spec.thickness-spec.buttonCenterFromRear-spec.buttonWidth/2)*unit, len=length*unit;
+      for(const [extension,pad,fill] of [[0,.54,'#575b5c'],[.34,.08,'#676c6b'],[spec.buttonThrow,0,'url(#keyFace)']]){
+        const at=P(-outer-extension*unit,start,z);
+        result+=g(rect(-pad,-pad,len+2*pad,buttonWidth+2*pad,buttonWidth/2+pad,'fill="'+fill+'"'),transform([bx,by,zx,zy,...at]));
+      }
+    }
+    return result;
+  }
+  function glass(s){
+    const shape=route(edge(glassInset))+'Z';
+    const id='optics'+s.glass;
+    const schemes=[[
+      [0,'#889297',.28],[.28,'#a4adb1',.36],[.57,'#c7cdce',.28],[.90,'#97a1a5',.19],[1,'#858d90',.23]
+    ],[
+      [0,'#9ba4a8',.22],[.30,'#8d989c',.30],[.57,'#bbc3c5',.25],[.80,'#8e989c',.26],[1,'#b6bdbf',.26]
+    ],[
+      [0,'#737e84',.28],[.12,'#afb7ba',.32],[.27,'#d9dedd',.25],[.63,'#9aa4a8',.18],[1,'#a5afb2',.30]
+    ]];
+    const clip='lens'+s.glass, light='light'+s.glass;
+    let art='<defs>'+grad(id,schemes[s.glass],-36,s.glass===2?60:92,408,s.glass===2?124:249)
+      +grad(light,[[0,'white',.16],[.27,'white',.76],[.46,'white',.88],[.76,'white',.50],[1,'white',0]],0,-30,0,251)
+      +'<filter id="feather'+s.glass+'" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="'+[1.65,.85,3.8][s.glass]+'"/></filter><clipPath id="'+clip+'">'+path(shape,'fill="white"')+'</clipPath></defs>';
+    // A reflected area source has finite edges and fades along its length.
+    const sources=[
+      '<path d="M56-28 151-28 203 227 131 252Z M158-28h14l47 251-9 3Z"/>',
+      '<path d="M213-34 235-31 185 292 160 307Z M267-32l5 .6-53 303-7 8Z"/>',
+      '<path d="M-25 46Q-5 8 54-23l39 1Q35 18 2 82l-27 90Z M396 80l12 9v157l-14 40Z"/>'];
+    const reflection=g(g(sources[s.glass],'filter="url(#feather'+s.glass+')"'),'fill="url(#'+light+')" clip-path="url(#'+clip+')"');
+
+    // A highlight on the exposed cut face gives glass thickness. There is no
+    // inset rim path or full-perimeter grey stroke over the glass.
+    const a=-glassOver,b=W+glassOver;
+    const lip=(z1,z2,paint)=>path(route([P(a,cut,z1*unit),P(b,cut,z1*unit),P(b,cut,z2*unit),P(a,cut,z2*unit)])+'Z','fill="'+paint+'"');
+    art+=lip(.64,.99,'#63696b')+lip(.21,.66,'#b3babb')+lip(0,.22,'#d7dcdb');
+    art+=path(route([P(a,cut),P(b,cut)]),'fill="none" stroke="white" stroke-opacity=".9" stroke-width=".9"');
+    art+=plane(path(shape,'fill="url(#'+id+')"')+reflection+'<use xlink:href="#sensor" transform="translate('+401/3+' 11) scale('+1/3+')"/>'+g(reflection,'opacity=".08"'));
+    return art;
+  }
+  const ink=['#30353a','#24394f','#245354','#503a4e','#794b3c'];
+  function badge(s){
+    const fill=ink[s.color], size=20, word=names[s.brand], w=wordWidths[s.brand], start=-(size+5+w)/2;
+    const mark=g(marks[s.brand],'fill="white" color="white" transform="translate('+rnd(start)+' -10) scale('+rnd(size/22)+')"');
+    const name='<text x="'+rnd(start+size+5)+'" y="6.3" font-family="Helvetica Neue,Arial,sans-serif" fill="white" font-size="18.8" font-weight="700" textLength="'+w+'" lengthAdjust="spacingAndGlyphs">'+word+'</text>';
+    return rect(-bw/2,-bh/2,bw,bh,bh/2,'fill="'+fill+'" stroke="'+fill+'" stroke-width=".8"')+mark+name;
+  }
+  const shadowLayers=[[[1.5,2.5,3,.55]],[[.35,1.35,1.4,.56]],[[1,1.4,5.3,.40]],[[.5,1.3,1.35,.46],[1,3.8,4.7,.32]]];
+  function shadow(s){
+    const hue=tones[s.tone], kind=s.shadow;
+    return shadowLayers[kind].map(([spread,dy,blur,opacity],i)=>{
+      const id='shade'+kind+'x'+i;
+      return '<defs><filter id="'+id+'" x="-30%" y="-120%" width="160%" height="340%"><feGaussianBlur stdDeviation="'+blur+'"/></filter></defs>'+rect(-bw/2-spread,-bh/2-spread+dy,bw+2*spread,bh+2*spread,bh/2+spread,'fill="'+hue+'" opacity="'+opacity+'" filter="url(#'+id+')"');
+    }).join('');
+  }
+  const lowerDepth=i=>178*[1,1.12,1.24][i];
+  const text=(x,y,word,size,weight=500,extra='')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="'+weight+'" font-family="Helvetica Neue,Arial,sans-serif" '+extra+'>'+word+'</text>';
+  function ghostLayout(s,d){
+    const sigma=[2.6,4.2,6.2][s.blur],id='ui'+s.layout+'b'+s.blur+'h'+s.height;
+    const photo=(x,y,w,h)=>rect(x,y,w,h,4,'fill="#b0b7ba"')+path('M'+x+' '+(y+h)+'l'+rnd(w*.42)+' '+rnd(-h*.68)+' '+rnd(w*.2)+' '+rnd(h*.28)+' '+rnd(w*.38)+' '+rnd(-h*.42)+'v'+rnd(h*.82)+'Z','fill="#888f93"');
+    let body='';
+    if(s.layout===0){
+      body+=text(24,79,'Recent files',16,650);
+      for(const [i,word] of ['Studio session','Reference notes','Paper archive','Recent drafts'].entries()){
+        const y=88+i*34;
+        body+=rect(24,y,26,24,4,'fill="#727b7e"')+rect(61,y+3,[130,104,144,114][i],6.3,1.5,'fill="#747e82"')+rect(61,y+15,[76,88,61,83][i],3.7,1.3,'fill="#939a9d"')+text(61,y+10,word,10.5,650)+text(61,y+21,'Edited yesterday',7.9)+rect(328,y+8,31,5,1.6,'fill="#858b8e"');
+      }
+    }else if(s.layout===1){
+      body+=text(24,86,'Field journal',22,700)+text(24,105,'Notes from the afternoon session',11,600);
+      const lines=[201,176,214,129,196];
+      lines.forEach((v,i)=>{body+=rect(24,117+i*10,v,3,1.5,'fill="#596164"');});
+      body+=photo(266,77,101,83)+text(24,184,'Notes',12,650)+rect(24,194,228,3,1.5,'fill="#858d90"')+rect(24,205,172,3,1.5,'fill="#858d90"');
+    }else if(s.layout===2){
+      body+=text(24,79,'Collections',16,650);
+      for(const [x,name] of [[24,'Field studies'],[204,'Editions']]){
+        body+=photo(x,91,163,57)+text(x,165,name,12.5,650)+text(x,178,'Private collection',8.5)+photo(x,191,163,57);
+      }
+    }else{
+      body+=text(24,79,'Overview',16,650);
+      for(const [x,v,cap] of [[24,'128','Entries'],[148,'36','Sessions'],[272,'12','Collections']]){
+        body+=text(x,105,v,19,650)+text(x,118,cap,9);
+      }
+      for(const [i,v] of ['Archive','This week','Today','Drafts','Shared'].entries()){
+        const y=139+i*17;
+        body+=text(24,y,v,9.5,600)+text(149,y,'Updated',9)+text(272,y,'Review',9)+path('M24 '+(y+5)+'h344','fill="none" stroke="#85898b" stroke-width=".8"');
+      }
+    }
+    return '<defs><clipPath id="crop'+id+'">'+rect(0,0,W,d,0,'fill="white"')+'</clipPath><filter id="'+id+'" filterUnits="userSpaceOnUse" x="0" y="53" width="393" height="180"><feGaussianBlur stdDeviation="'+sigma+'"/></filter></defs>'+g(g(body,'filter="url(#'+id+')" fill="#475054" opacity=".32"'),'clip-path="url(#crop'+id+')"');
+  }
+  function render(key,i){
+    const s={...base,[key]:i}, d=lowerDepth(s.height);
+    const bg=rect(0,0,W,d,0,'fill="white"')+ghostLayout(s,d);
+    const pill=g(shadow(s)+badge(s),'transform="translate('+cx+' '+cy+')"');
+    const software=bg+'<use xlink:href="#status" transform="scale('+1/3+')"/>'+pill+path('M0 0h393v'+d+'H0Z','fill="none" stroke="#64696b" stroke-width="1"')+path('M0 '+d+'h393v3H0Z','fill="#616669"');
+    const upper=metal(s)+glass(s);
+    return {s,bg,pill,upper,art:plane(software,0,gap)+upper};
+  }
+  const ns='xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
+  function svg(v,body,title,desc,withRaster=false){
+    return '<svg '+ns+' width="'+Math.round(v[2]*2)+'" height="'+Math.round(v[3]*2)+'" viewBox="'+v.map(rnd).join(' ')+'" role="img" aria-labelledby="tit des"><title id="tit">'+title+'</title><desc id="des">'+desc+'</desc>'+(withRaster?'<defs>'+defs+'</defs>':'')+body+'</svg>';
+  }
+  const scene=(key,i)=>svg(view,render(key,i).art,get(key).choices[i][0],'Стекло и боковина iPhone 15 Pro с двумя кнопками. Под Dynamic Island — ' + names[key==='brand'?i:base.brand] + ' в заполненном овале.',true);
+  function detail(key,i){
+    const v=render(key,i);
+    if(key==='brand'||key==='color')return {view:[-66,-20,132,40],art:badge(v.s)};
+    if(key==='shadow'||key==='tone')return {view:[-71,-25,142,54],art:rect(-71,-25,142,54,0,'fill="white"')+shadow(v.s)+badge(v.s)};
+    if(key==='layout'||key==='blur')return {view:[13,61,367,124],art:v.bg};
+    if(key==='finish')return {view:[56,85,101,90],art:v.upper};
+    if(key==='glass')return {view:[-4,-67,408,208],art:v.upper};
+    const depth=lowerDepth(v.s.height);
+    return {view:[0,0,W,lowerDepth(2)+5],art:v.bg+v.pill+path('M0 '+depth+'h393','stroke="#777d80" stroke-width="2"')};
+  }
+  function swatch(key,i){const v=detail(key,i);return svg(v.view,v.art,get(key).choices[i][0],'Увеличенная деталь сравнения.',true);}
+  function fitted(detail,x,y,w,h,tag){
+    const v=detail.view, scale=Math.min(w/v[2],h/v[3]);
+    const local=detail.art.replace(/id="([^"]+)"/g,(_,id)=>'id="'+tag+id+'"')
+      .replace(/url\(#([^)]+)\)/g,(_,id)=>'url(#'+tag+id+')')
+      .replace(/xlink:href="#spiralArm"/g,'xlink:href="#'+tag+'spiralArm"');
+    const clip='view'+tag;
+    const move='translate('+xy([x+(w-scale*v[2])/2,y+(h-scale*v[3])/2])+') scale('+scale+') translate('+xy([-v[0],-v[1]])+')';
+    return '<defs><clipPath id="'+clip+'">'+rect(...v,0,'fill="white"')+'</clipPath></defs>'+
+      g(g(local,'clip-path="url(#'+clip+')"'),'transform="'+move+'"');
+  }
+  function board(key){
+    const gr=get(key), compact=['brand','color','shadow','tone'].includes(key);
+    const cols=compact?2:1, hRow=compact?168:275, h=62+Math.ceil(gr.choices.length/cols)*hRow;
+    let art=rect(0,0,1000,h,0,'fill="white"')+text(24,42,gr.title,30,700,'fill="#20252a"');
+    gr.choices.forEach(([label,note],i)=>{
+      const x=compact?(i%2)*500:0,y=64+Math.floor(i/cols)*hRow;
+      art+=path('M'+(x+22)+' '+y+'h'+(compact?454:954),'fill="none" stroke="#c6cacc"')+text(x+24,y+31,gr.code+(i+1)+' · '+label,23,650,'fill="#23282c"')+text(x+24,y+53,note,16,400,'fill="#52585c"');
+      if(compact){art+=fitted(detail(key,i),x+35,y+65,425,91,'s'+i);}
+      else{art+=fitted(detail(key,i),22,y+72,343,hRow-93,'d'+i)+fitted({view,art:render(key,i).art},379,y+4,599,hRow-10,'r'+i);}
+    });
+    return svg([0,0,1000,h],art,gr.title,'Варианты для независимого выбора. '+gr.en+'.',!compact);
+  }
+  return {groups,base,scene,swatch,board,render,badge,view,geometry:{unit,spec,cut,gap,zx,zy,ax,ay,bx,by}};
+}
+
+</script>
+<script>
+const model=studyModel();
+const seen={...model.base},picks={};
+let active='brand';
+const $=id=>document.getElementById(id);
+const source=text=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(text);
+function groupInfo(){return model.groups.find(g=>g.id===active);}
+function show(){
+  const g=groupInfo(), i=seen[active]??0, code=g.code+(i+1);
+  $('groups').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===active)));
+  $('scene').src=source(model.scene(active,i));
+  $('scene').alt='Разрез iPhone с Dynamic Island и овальным знаком под стеклом. '+g.title+' — '+g.choices[i][0]+'. '+g.choices[i][1]+'.';
+  $('caption').textContent=code+' · '+g.choices[i][0];
+  $('note').textContent=g.choices[i][1];
+  const options=$('options');options.style.setProperty('--n',Math.min(4,g.choices.length));options.replaceChildren();
+  g.choices.forEach(([title],j)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(j===i));
+    const sw=document.createElement('span');sw.className='sample';b.title=g.choices[j][1];const im=document.createElement('img');im.alt='';im.src=source(model.swatch(active,j));sw.append(im);
+    const name=document.createElement('span');name.className='optname';name.textContent=(picks[active]?.has(j)?'✓ ':'')+g.code+(j+1)+' · '+title;b.append(sw,name);
+    b.onclick=()=>{seen[active]=j;show();options.children[j].focus({preventScroll:true});};options.append(b);
+  });
+  const marked=picks[active]?.has(i)??false;
+  $('pick').textContent=marked?'Снять отметку '+code:'Отметить '+code;
+  $('pick').setAttribute('aria-pressed',String(marked));
+  const selected=model.groups.filter(x=>picks[x.id]?.size).map(x=>[...picks[x.id]].sort((a,b)=>a-b).map(i=>x.code+(i+1)).join(', '));
+  $('picks').textContent=selected.join(' · ');
+}
+for(const g of model.groups){const b=document.createElement('button');b.type='button';b.textContent=g.title;b.dataset.group=g.id;b.onclick=()=>{active=g.id;show()};$('groups').append(b);}
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{
+  $('canvas').classList.toggle('dark',b.dataset.bg==='dark');
+  document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+});
+$('pick').onclick=()=>{const i=seen[active]??0;const set=picks[active]??=new Set();if(set.has(i))set.delete(i);else set.add(i);show()};
+show();
+</script></body></html>
