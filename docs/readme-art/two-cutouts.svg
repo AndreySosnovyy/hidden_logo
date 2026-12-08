@@ -23,7 +23,7 @@
     <use xlink:href="#detail12" transform="translate(509 116) scale(0.55416667)"/>
     <rect x="509" y="116" width="266" height="94.763" fill="none" stroke="#a1a1a1"/>
     <path d="M464 150h29m-6-5 6 5-6 5" fill="none" stroke="#525252" stroke-width="1.4"/>
-    <text x="509" y="100" font-size="21">Standard top inset 0 pt</text>
+    <text x="509" y="100" font-size="21">Builder top offset 0 pt</text>
     <path d="M24 218h752" stroke="#c1c1c1"/>
     <text x="24" y="253" font-size="23" font-weight="700">Dynamic Island</text>
     <text x="451" y="253" text-anchor="end" font-size="21">iPhone 15 Pro</text>
@@ -32,6 +32,6 @@
     <use xlink:href="#detail15" transform="translate(509 269) scale(0.55416667)"/>
     <rect x="509" y="269" width="266" height="94.763" fill="none" stroke="#a1a1a1"/>
     <path d="M464 303h29m-6-5 6 5-6 5" fill="none" stroke="#525252" stroke-width="1.4"/>
-    <text x="509" y="253" font-size="21">Standard top inset 12.3 pt</text>
+    <text x="509" y="253" font-size="21">Builder top offset 12.3 pt</text>
   </g>
 </svg>
