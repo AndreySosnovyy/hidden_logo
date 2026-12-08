@@ -512,9 +512,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify positioning with expected top margin (12.3 for iPhone 14 Pro)
+      // Verify positioning with expected top margin (34 native pixels on iPhone 14 Pro)
       final parser = HiddenLogoParser(machineIdentifier: 'iPhone15,2');
-      expect(parser.dynamicIslandTopMargin, equals(12.3));
+      expect(parser.dynamicIslandTopMargin, equals(34 / 3));
     });
 
     testWidgets('Dynamic Island constraints should be smaller than notch', (
@@ -562,30 +562,6 @@ void main() {
         expect(parser.iPhonesLogoType, equals(LogoType.dynamicIsland));
       });
     }
-  });
-
-  group('Dynamic Island ClipRRect', () {
-    testWidgets(
-        'Dynamic Island logo should have ClipRRect with rounded corners',
-        (tester) async {
-      await setOrientation(Orientation.portrait);
-      const dynamicIslandKey = ValueKey('dynamic_island');
-      DeviceInfoService.setMockMachineIdentifier('iPhone15,2');
-      await tester.pumpWidget(
-        const EmptyAppWithHiddenLogo(dynamicIslandKey: dynamicIslandKey),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(ClipRRect), findsOneWidget);
-    });
-
-    testWidgets('Notch logo should not have ClipRRect', (tester) async {
-      await setOrientation(Orientation.portrait);
-      const notchKey = ValueKey('notch');
-      DeviceInfoService.setMockMachineIdentifier('iPhone10,6');
-      await tester.pumpWidget(const EmptyAppWithHiddenLogo(notchKey: notchKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(ClipRRect), findsNothing);
-    });
   });
 
   group('Additional lifecycle states', () {

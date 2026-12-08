@@ -44,6 +44,7 @@ jobs:
       - name: Verify repository and CI routing
         run: |
           python3 tool/check_repository.py
+          python3 tool/generate_cutout_profiles.py --check
           python3 -m unittest discover -s .github/ci
       - name: Validate GitHub Actions workflow
         if: steps.select.outputs.full == 'true'

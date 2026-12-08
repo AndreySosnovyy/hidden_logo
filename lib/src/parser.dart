@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'cutout_geometry.dart';
+
 /// {@template hidden_logo.LogoType}
 /// Defines the type of hardware barrier where the logo can be positioned
 /// on supported iPhone devices.
@@ -374,156 +376,68 @@ class HiddenLogoParser {
     return false;
   }
 
-  /// The size constraints for logo placement on the current iPhone.
-  ///
-  /// Returns [BoxConstraints] that define the maximum dimensions for logo
-  /// rendering behind the hardware barrier on supported models. Dynamic Island
-  /// logos are clipped to a capsule. A notch logo can fill its entire rectangle,
-  /// including the corners. These are standard-layout values; the widget
-  /// scales them when Display Zoom reduces the view rendering size.
-  ///
-  /// Different iPhone models have different constraint values:
-  /// - **iPhone X through 11 Pro Max**: 28.0×174.0, or 31.0×190.0 for XR/11
-  /// - **iPhone 12 series**: 30.0×175.0, or 32.0×191.0 for the mini
-  /// - **iPhone 13/13 Pro/13 Pro Max, 14/14 Plus, 16e/17e**: 30.0×135.0
-  /// - **iPhone 13 mini**: 34.0×144.0
-  /// - **Dynamic Island models through iPhone 17**: 34.7×120.0
-  /// - **iPhone 18 Pro/Pro Max**: 34.0×93.0
-  ///
-  /// Returns zero constraints (0×0) for unsupported devices, which should
-  /// be validated before use.
-  ///
-  /// Example:
-  /// ```dart
-  /// final constraints = parser.logoConstraints;
-  /// final maxWidth = constraints.maxWidth;  // e.g., 120.0 for iPhone 15 Pro
-  /// final maxHeight = constraints.maxHeight; // e.g., 34.7 for iPhone 15 Pro
-  /// ```
-  BoxConstraints get logoConstraints {
-    // For each notch group, use the largest-area whole-point rectangle whose
-    // sides and bottom have 1 pt of clearance in every framebuffer mask.
-    switch (currentIPhone) {
-      case DeviceModel.iPhoneX:
-      case DeviceModel.iPhoneXs:
-      case DeviceModel.iPhoneXsMax:
-      case DeviceModel.iPhone11Pro:
-      case DeviceModel.iPhone11ProMax:
-        return const BoxConstraints(maxHeight: 28.0, maxWidth: 174.0);
+  /// Measured cutout for the resolved model, shared by identifier aliases.
+  CutoutProfile? get cutoutProfile => switch (currentIPhone) {
+        DeviceModel.iPhoneX ||
+        DeviceModel.iPhoneXs ||
+        DeviceModel.iPhone11Pro =>
+          notchX,
+        DeviceModel.iPhoneXr || DeviceModel.iPhone11 => notchXR,
+        DeviceModel.iPhoneXsMax || DeviceModel.iPhone11ProMax => notchXSMax,
+        DeviceModel.iPhone12 || DeviceModel.iPhone12Pro => notch12,
+        DeviceModel.iPhone12Mini => notch12Mini,
+        DeviceModel.iPhone12ProMax => notch12ProMax,
+        DeviceModel.iPhone13 ||
+        DeviceModel.iPhone13Pro ||
+        DeviceModel.iPhone14 ||
+        DeviceModel.iPhone16e ||
+        DeviceModel.iPhone17e =>
+          notch13,
+        DeviceModel.iPhone13Mini => notch13Mini,
+        DeviceModel.iPhone13ProMax || DeviceModel.iPhone14Plus => notch13ProMax,
+        DeviceModel.iPhone14Pro ||
+        DeviceModel.iPhone15 ||
+        DeviceModel.iPhone15Pro ||
+        DeviceModel.iPhone16 =>
+          island14Pro,
+        DeviceModel.iPhone14ProMax ||
+        DeviceModel.iPhone15Plus ||
+        DeviceModel.iPhone15ProMax ||
+        DeviceModel.iPhone16Plus =>
+          island14ProMax,
+        DeviceModel.iPhone16Pro ||
+        DeviceModel.iPhone16ProMax ||
+        DeviceModel.iPhone17 ||
+        DeviceModel.iPhone17Pro ||
+        DeviceModel.iPhone17ProMax =>
+          island16Pro,
+        DeviceModel.iPhoneAir => islandAir,
+        DeviceModel.iPhone18Pro || DeviceModel.iPhone18ProMax => island18Pro,
+        null => null,
+      };
 
-      case DeviceModel.iPhone13Pro:
-      case DeviceModel.iPhone13ProMax:
-      case DeviceModel.iPhone14:
-      case DeviceModel.iPhone14Plus:
-      case DeviceModel.iPhone13:
-      case DeviceModel.iPhone16e:
-      case DeviceModel.iPhone17e:
-        return const BoxConstraints(maxHeight: 30.0, maxWidth: 135.0);
+  /// The larger Pro Max displays share the shape measured on the Pro model.
+  int get standardRenderWidth => switch (currentIPhone) {
+        DeviceModel.iPhone16ProMax ||
+        DeviceModel.iPhone17ProMax ||
+        DeviceModel.iPhone18ProMax =>
+          1320,
+        _ => cutoutProfile?.referenceWidth ?? 0,
+      };
 
-      case DeviceModel.iPhoneXr:
-      case DeviceModel.iPhone11:
-        return const BoxConstraints(maxHeight: 31.0, maxWidth: 190.0);
+  /// Maximum standard-layout width and height passed to the logo builder.
+  /// The painted contour rounds the lower notch corners and both island ends.
+  /// The widget resolves the bounds again on the current render pixel grid
+  /// for Display Zoom. Unsupported models have zero maximum dimensions.
+  BoxConstraints get logoConstraints =>
+      cutoutProfile?.standardConstraints ??
+      const BoxConstraints(maxWidth: 0, maxHeight: 0);
 
-      case DeviceModel.iPhone12:
-      case DeviceModel.iPhone12Pro:
-      case DeviceModel.iPhone12ProMax:
-        return const BoxConstraints(maxHeight: 30.0, maxWidth: 175.0);
-
-      case DeviceModel.iPhone12Mini:
-        return const BoxConstraints(maxHeight: 32.0, maxWidth: 191.0);
-
-      case DeviceModel.iPhone13Mini:
-        return const BoxConstraints(maxHeight: 34.0, maxWidth: 144.0);
-
-      case DeviceModel.iPhone14Pro:
-      case DeviceModel.iPhone14ProMax:
-      case DeviceModel.iPhone15:
-      case DeviceModel.iPhone15Plus:
-      case DeviceModel.iPhone15Pro:
-      case DeviceModel.iPhone15ProMax:
-      case DeviceModel.iPhone16:
-      case DeviceModel.iPhone16Plus:
-      case DeviceModel.iPhone17:
-      case DeviceModel.iPhoneAir:
-      case DeviceModel.iPhone16Pro:
-      case DeviceModel.iPhone16ProMax:
-      case DeviceModel.iPhone17Pro:
-      case DeviceModel.iPhone17ProMax:
-        // Inset the runtime capsule by 1 point to avoid tinted edge pixels.
-        return const BoxConstraints(maxHeight: 34.7, maxWidth: 120.0);
-      case DeviceModel.iPhone18Pro:
-      case DeviceModel.iPhone18ProMax:
-        // Keep a 1-point inset from the proposed 95x36 logo area so saturated
-        // logos cannot leak through its antialiased edge on iOS 27 simulators.
-        return const BoxConstraints(maxHeight: 34.0, maxWidth: 93.0);
-      case null:
-        return const BoxConstraints(maxHeight: 0, maxWidth: 0);
-    }
-  }
-
-  /// The top margin for Dynamic Island logo positioning.
-  ///
-  /// Returns the vertical offset (in logical pixels) from the top of the screen
-  /// where the Dynamic Island logo should be positioned. This ensures proper
-  /// alignment with the Dynamic Island hardware barrier.
-  ///
-  /// Margin values by device generation:
-  /// - **iPhone 14 Pro/Pro Max, 15 series, 16/16 Plus**: 12.3 logical pixels
-  /// - **iPhone 16 Pro/Pro Max, 17/17 Pro/17 Pro Max**: 15.0 logical pixels
-  /// - **iPhone 18 Pro/Pro Max**: 15.3 logical pixels
-  /// - **iPhone Air**: 21.0 logical pixels
-  /// - **All notch devices**: 0.0 pixels (no margin needed)
-  ///
-  /// The margin accounts for differences in Dynamic Island positioning
-  /// across iPhone generations.
-  ///
-  /// Example:
-  /// ```dart
-  /// final margin = parser.dynamicIslandTopMargin;
-  /// // Use margin as top padding for Dynamic Island logos
-  /// ```
+  /// Standard portrait offset from the screen top to the first opaque row.
   double get dynamicIslandTopMargin {
-    switch (currentIPhone) {
-      case DeviceModel.iPhone14Pro:
-      case DeviceModel.iPhone14ProMax:
-      case DeviceModel.iPhone15:
-      case DeviceModel.iPhone15Pro:
-      case DeviceModel.iPhone15Plus:
-      case DeviceModel.iPhone15ProMax:
-      case DeviceModel.iPhone16:
-      case DeviceModel.iPhone16Plus:
-        return 12.3;
-      case DeviceModel.iPhone16Pro:
-      case DeviceModel.iPhone16ProMax:
-      case DeviceModel.iPhone17:
-      case DeviceModel.iPhone17Pro:
-      case DeviceModel.iPhone17ProMax:
-        return 15.0;
-      case DeviceModel.iPhone18Pro:
-      case DeviceModel.iPhone18ProMax:
-        return 15.3;
-      case DeviceModel.iPhoneAir:
-        return 21.0;
-      case DeviceModel.iPhoneX:
-      case DeviceModel.iPhoneXr:
-      case DeviceModel.iPhoneXs:
-      case DeviceModel.iPhoneXsMax:
-      case DeviceModel.iPhone11:
-      case DeviceModel.iPhone11Pro:
-      case DeviceModel.iPhone11ProMax:
-      case DeviceModel.iPhone12:
-      case DeviceModel.iPhone12Mini:
-      case DeviceModel.iPhone12Pro:
-      case DeviceModel.iPhone12ProMax:
-      case DeviceModel.iPhone13:
-      case DeviceModel.iPhone13Mini:
-      case DeviceModel.iPhone13Pro:
-      case DeviceModel.iPhone13ProMax:
-      case DeviceModel.iPhone14:
-      case DeviceModel.iPhone14Plus:
-      case DeviceModel.iPhone16e:
-      case DeviceModel.iPhone17e:
-      case null:
-        return 0.0;
-    }
+    final profile = cutoutProfile;
+    return profile == null
+        ? 0
+        : profile.standardPixels.top / profile.referenceDpr;
   }
 }

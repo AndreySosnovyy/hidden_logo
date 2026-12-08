@@ -3,13 +3,11 @@ import 'package:hidden_logo/src/base.dart';
 
 /// Builds a decorative logo within the supplied maximum bounds.
 ///
-/// The overlay clips overflow and excludes pointer events, keyboard focus,
-/// and semantics.
+/// The bounds describe the layout canvas. The cutout contour clips its corners.
+/// The overlay excludes pointer events, keyboard focus, and semantics.
 ///
-/// Clipping applies to paint within the logo subtree. Flutter's `Ink` paints
-/// on its nearest `Material`. To keep the ink inside the clip, return
-/// `Material(type: MaterialType.transparency, child: Ink(color: Colors.red))`
-/// from the builder.
+/// The overlay supplies a transparent `Material` so Flutter's `Ink` paints
+/// inside the contour. A builder can also provide its own `Material`.
 typedef LogoBuilder = Widget Function(
   BuildContext context,
   BoxConstraints constraints,

@@ -1,7 +1,8 @@
 ## Unreleased
 
-* Reduce the maximum notch logo dimensions so a filled rectangle, including its
-  corners, stays inside the cutout on all 19 supported notch models.
+* Update logo builder dimensions for all 35 supported iPhones. Clip notch logos to the
+  body of the cutout and Dynamic Island logos to the full resting island. Account for
+  Display Zoom, mini display downsampling and fractional notch widths.
 
 ## 1.3.2
 
