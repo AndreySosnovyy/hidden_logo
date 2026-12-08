@@ -74,6 +74,7 @@ Use **CI result** as the required status check in branch protection.
 | `.pubignore`, changelog or license | Package dry run on both SDKs |
 | Library Dart code | Format on minimum, analyze, tests, README example and package dry run on both SDKs |
 | Tests or analysis options | Format on minimum, analyze and test on both SDKs |
+| `tool/pixel_check/` | Pixel comparison self-tests on Linux, also included in the full matrix |
 | Native plugin or platform-specific example files | Builds for the affected platform |
 | Shared platform stub | Dart checks and builds for all five stub platforms |
 | Dependencies, shared example source, CI itself or an unclassified change | Full matrix |
