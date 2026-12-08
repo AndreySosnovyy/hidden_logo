@@ -207,6 +207,38 @@ void main() {
     expect(seenDirection, TextDirection.rtl);
   });
 
+  regressionTest('SafeArea placement determines the screen offset of the logo',
+      (tester) async {
+    DeviceInfoService.setMockMachineIdentifier('iPhone15,2'); // iPhone 14 Pro
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.display.size = const Size(1179, 2556);
+    const inset = FakeViewPadding(top: 240); // Synthetic 80 pt top inset.
+    tester.view.viewPadding = inset;
+    tester.view.padding = inset;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+
+    const contentKey = ValueKey('page content');
+    for (final outerSafeArea in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (_, child) =>
+              outerSafeArea ? SafeArea(child: _wrap(child!)) : _wrap(child!),
+          home: const Scaffold(
+            body: SafeArea(child: SizedBox.expand(key: contentKey)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(contentKey)).dy, 80);
+      expect(
+        tester.getTopLeft(find.byKey(_logoKey)).dy,
+        closeTo(outerSafeArea ? 92.3 : 12.3, 0.001),
+      );
+    }
+  });
+
   for (final fixture in [
     ('iPhone15,2', const Size(120, 34.7), 12.3),
     ('iPhone10,6', const Size(209, 30), 0.0),

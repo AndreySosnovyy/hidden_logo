@@ -145,6 +145,10 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
                 builder: (_) => logoBuilder(context, constraints),
               ),
             );
+            // Measure from the top of this Stack. A SafeArea in the body leaves
+            // the logo in place. Top padding around HiddenLogo moves it down.
+            // In add-to-app, a FlutterViewController below a native bar cannot
+            // paint the logo above its view.
             overlay = Positioned(
               top: parser.dynamicIslandTopMargin * logoScale,
               left: 0,
