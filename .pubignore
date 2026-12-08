@@ -20,7 +20,6 @@ pubspec.lock
 
 # Local review artifacts and publication drafts
 output/release-preparation/
-docs/readme-art/
 
 # OS / misc
 .DS_Store
