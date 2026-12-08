@@ -152,7 +152,7 @@ function studyModel() {
     }
     return out;
   }
-  function cover(glint){
+  function cover(glint, reflection){
     const clip='lensSeat';
     const sources=[
       '<path d="M37 18q10-6 39-9-24 5-35 10Z" fill="white" opacity=".50"/>',
@@ -168,7 +168,7 @@ function studyModel() {
     let out='<defs><clipPath id="'+clip+'">'+path(lensPath,'fill="white"')+'</clipPath><filter id="glintSoft" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="'+softness+'"/></filter></defs>';
     // No filled sheen over the lens: only a low, uniform transmission cue.
     const cues=path(lensPath,'fill="#b1bac0" fill-opacity=".045"')+
-       g(g(darkCompanion[glint],'fill="#75828c" opacity=".21"')+sources[glint],'filter="url(#glintSoft)"')+
+       (reflection ?? g(g(darkCompanion[glint],'fill="#75828c" opacity=".21"')+sources[glint],'filter="url(#glintSoft)"'))+
        '<use xlink:href="#sensor" transform="translate('+401/3+' '+33/3+') scale('+1/3+')"/>';
     const a=-glassOver,b=W+glassOver;
     const lip=route([P(a,cut),P(b,cut),P(b,cut,.46*unit),P(a,cut,.46*unit)])+'Z';
@@ -256,11 +256,11 @@ function studyModel() {
   function nativeHeader(s,withLight){
     return nativeStatus+g(badge(s,withLight),'transform="translate('+cx+' '+cy+')"');
   }
-  function render(key,i,context={}){
+  function render(key,i,context={},reflection){
     const s={...base,...context,[key]:i};
     const lower=rect(0,0,W,depth,0,'fill="white"')+page()+nativeHeader(s,true)+
       path('M0 0h393v178H0Z','fill="none" stroke="#64696b" stroke-width="1"')+path('M0 178h393v3H0Z','fill="#616669"');
-    const upper=hardware()+cover(s.glass);
+    const upper=hardware()+cover(s.glass,reflection);
     const separation=gap*separations[s.distance];
     return {s,upper,lower,separation,art:plane(lower,0,separation)+upper};
   }
@@ -332,7 +332,7 @@ function studyModel() {
     return svg([0,0,w,368],art,'Проверка положения Comet','Исходный маскированный кадр симулятора и пример с Comet при одинаковом масштабе. Системные часы, индикаторы и центр совпадают.',true,true);
   }
   function supplementary(){return {'registration.svg':proof(),'scene.svg':scene('color',base.color)};}
-  return {groups,base,scene,swatch,board,render,badge,view,proof,supplementary,
+  return {groups,base,scene,sceneView,swatch,board,render,badge,view,proof,supplementary,
     geometry:{unit,spec,cut,gap,zx,zy,ax,ay,bx,by,cx,cy,depth,pageDrop},pill,svg,nativeHeader,seat,topOuter,P,hardware,cover,landPath,lensPath};
 }
 

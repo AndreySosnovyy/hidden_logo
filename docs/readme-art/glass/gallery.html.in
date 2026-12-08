@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comet · варианты стекла</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#20252a);font:15px/1.35 var(--font-sans,system-ui,sans-serif)}main{max-width:980px;margin:auto}
+button{color:inherit;background:var(--card,#fafafa);border:1px solid var(--border,#bfc4c7);border-radius:5px;font:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--ring,#3c70a9);outline-offset:2px}button[aria-pressed=true]{border-color:var(--foreground,#222);box-shadow:inset 0 0 0 1px var(--foreground,#222)}
+.stage{background:#fff;line-height:0}.stage.dark{background:#101418}.stage img{width:100%;height:auto;display:block}
+header,.tools,.pair{display:flex;align-items:center;gap:5px;flex-wrap:wrap}header{justify-content:space-between;margin:9px 0 5px}h1{font-size:17px;margin:0}p{font-size:14px;margin:0 0 9px}.tools button{padding:5px 8px;font-size:12px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.opts button{text-align:left;padding:4px;min-width:0}.sample{display:block;width:100%;height:62px;object-fit:cover;background:white;border-radius:2px}.opts span{display:block;margin:4px 2px 0;font:600 13px/1.25 var(--font-sans,system-ui,sans-serif)}.opts.dark .sample{background:#101418}
+@media(max-width:580px){.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.sample{height:46px}.opts span{font-size:12px}.tools{gap:4px}.tools button{padding:4px 6px}h1{font-size:15px}p{font-size:13px}}
+</style></head>
+<body><main>
+<div class="stage" id="stage"><img id="scene" alt=""></div>
+<header><h1 id="label" aria-live="polite"></h1><div class="tools">
+<button id="zoom" type="button" aria-pressed="false">Увеличить блик</button>
+<button id="bare" type="button" aria-pressed="false">Без блика</button>
+<div class="pair" role="group" aria-label="Фон страницы"><button data-bg="light" type="button" aria-pressed="true">Белый</button><button data-bg="dark" type="button" aria-pressed="false">Тёмный</button></div>
+</div></header>
+<p id="note"></p>
+<nav id="options" class="opts" aria-label="Варианты отражения на стекле"></nav>
+</main>
+<script>
+const data=/*__STUDY_DATA__*/;
+const $=id=>document.getElementById(id);
+let index=1, zoomed=false, bare=false;
+function svgFor(i,detail,unlit){
+  const design=data.designs[i];
+  let art=data.template.replace(data.marker,()=>unlit?'':design.ink);
+  if(detail){
+    const [px,py]=design.focus;
+    const width=175,height=width*data.frame[3]/data.frame[2];
+    art=art.replace(/viewBox="[^"]+"/,'viewBox="'+[px-width/2,py-height/2,width,height].join(' ')+'"');
+  }
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
+}
+function show(){
+  const design=data.designs[index];
+  $('scene').src=svgFor(index,zoomed,bare);
+  $('scene').alt=bare?'Контрольный вид того же стекла без рисунка блика.':design.name+'. '+design.note;
+  $('label').textContent=design.code+' · '+design.name;
+  $('note').textContent=bare?'Контрольный вид без добавленного отражения.':design.note;
+  $('zoom').setAttribute('aria-pressed',String(zoomed));$('zoom').textContent=zoomed?'Вся сцена':'Увеличить блик';
+  $('bare').setAttribute('aria-pressed',String(bare));$('bare').textContent=bare?'Вернуть блик':'Без блика';
+  [...$('options').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(j===index)));
+}
+data.designs.forEach((v,i)=>{
+  const b=document.createElement('button');b.type='button';
+  const im=document.createElement('img');im.className='sample';im.alt='';im.src=svgFor(i,true,false);
+  const title=document.createElement('span');title.textContent=v.code+' · '+v.name;
+  b.append(im,title);b.onclick=()=>{index=i;bare=false;show()};$('options').append(b);
+});
+$('zoom').onclick=()=>{zoomed=!zoomed;show()};
+$('bare').onclick=()=>{bare=!bare;show()};
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{
+  const dark=b.dataset.bg==='dark';
+  $('stage').classList.toggle('dark',dark);$('options').classList.toggle('dark',dark);
+  document.querySelectorAll('[data-bg]').forEach(el=>el.setAttribute('aria-pressed',String(b===el)));
+});
+show();
+</script></body></html>
