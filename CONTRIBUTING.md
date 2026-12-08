@@ -12,6 +12,7 @@ From the repository root:
 ```sh
 flutter pub get
 python3 tool/check_repository.py
+python3 tool/generate_cutout_profiles.py --check
 python3 tool/check_readme_example.py
 flutter analyze
 flutter test
