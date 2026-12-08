@@ -137,10 +137,13 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
           final constraints = parser.logoConstraints * logoScale;
           if (constraints.maxHeight > 0 && constraints.maxWidth > 0) {
             final isNotch = parser.iPhonesLogoType == LogoType.notch;
+            final logoBuilder =
+                isNotch ? widget.notchBuilder : widget.dynamicIslandBuilder;
+            // Isolate builder errors while preserving the context above the overlay.
             final logo = SelectionContainer.disabled(
-              child: isNotch
-                  ? widget.notchBuilder(context, constraints)
-                  : widget.dynamicIslandBuilder(context, constraints),
+              child: Builder(
+                builder: (_) => logoBuilder(context, constraints),
+              ),
             );
             overlay = Positioned(
               top: parser.dynamicIslandTopMargin * logoScale,
