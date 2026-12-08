@@ -7,8 +7,9 @@ import 'package:hidden_logo/src/base.dart';
 /// and semantics.
 ///
 /// Clipping applies to paint within the logo subtree. Flutter's `Ink` paints
-/// on its nearest `Material`. To clip the ink, wrap it in a `Material` of type
-/// `MaterialType.transparency` inside the builder.
+/// on its nearest `Material`. To keep the ink inside the clip, return
+/// `Material(type: MaterialType.transparency, child: Ink(color: Colors.red))`
+/// from the builder.
 typedef LogoBuilder = Widget Function(
   BuildContext context,
   BoxConstraints constraints,
