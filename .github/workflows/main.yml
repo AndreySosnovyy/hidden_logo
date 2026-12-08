@@ -244,16 +244,23 @@ jobs:
 
       - name: Verify selected integration
         working-directory: example
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
+        run: ruby ../tool/check_ios_integration.rb ${{ matrix.integration }}
 
-          metadata = json.loads(Path('.flutter-plugins-dependencies').read_text())
-          enabled = metadata['swift_package_manager_enabled']
-          if isinstance(enabled, dict):
-              enabled = enabled['ios']
-          expected = os.environ['FLUTTER_SWIFT_PACKAGE_MANAGER'] == 'true'
-          assert enabled == expected, f'Expected SPM={expected}, got {enabled}'
-          PY
+      - name: Reject CocoaPods fallback in a SwiftPM build
+        # Pin the control to an SDK that supports fallback for plugins without a manifest.
+        if: matrix.sdk == 'spm-minimum'
+        run: |
+          copy="$(mktemp -d "$RUNNER_TEMP/spm-fallback.XXXXXX")/hidden_logo"
+          mkdir "$copy"
+          git archive HEAD | tar -x -C "$copy"
+          rm "$copy/ios/hidden_logo/Package.swift"
+          cd "$copy/example"
+          flutter pub get
+          flutter build ios --release --no-codesign
+
+          if output=$(ruby ../tool/check_ios_integration.rb spm 2>&1); then
+            echo 'SwiftPM verification accepted the CocoaPods fallback' >&2
+            exit 1
+          fi
+          echo "$output"
+          grep -Fxq 'CocoaPods installed hidden_logo in the SwiftPM build' <<< "$output"
