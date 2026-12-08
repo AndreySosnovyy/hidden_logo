@@ -1,0 +1,27 @@
+name: Build the Linux desktop example
+description: Reuse the Ubuntu GTK toolchain layer for both Flutter versions.
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v3
+    - uses: docker/build-push-action@v6
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: "false"
+      with:
+        context: .github/ci/linux
+        tags: hidden-logo-linux:ci
+        load: true
+        cache-from: type=gha,scope=hidden-logo-linux
+        cache-to: type=gha,scope=hidden-logo-linux,mode=min,ignore-error=true
+
+    - name: Build with the selected Flutter SDK
+      shell: bash
+      run: |
+        mkdir -p "$PUB_CACHE"
+        docker run --rm --user "$(id -u):$(id -g)" \
+          -e HOME=/tmp -e PUB_CACHE -e FLUTTER_ROOT -e CI=true \
+          -v "$FLUTTER_ROOT:$FLUTTER_ROOT" -v "$PUB_CACHE:$PUB_CACHE" \
+          -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE/example" hidden-logo-linux:ci \
+          bash -ec 'export PATH="$FLUTTER_ROOT/bin:$PATH"
+                    flutter config --enable-linux-desktop
+                    flutter build linux --release'
