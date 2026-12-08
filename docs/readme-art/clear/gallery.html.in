@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comet · чистая обложка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#20252a);font:15px/1.4 var(--font-sans,system-ui,sans-serif)}
+main{max-width:980px;margin:auto}button{color:inherit;background:var(--card,#fafafa);border:1px solid var(--border,#bec2c5);border-radius:5px;padding:5px 9px;font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ring,#3c70a9);outline-offset:2px}button[aria-pressed=true]{border-color:var(--foreground,#222);box-shadow:inset 0 0 0 1px var(--foreground,#222)}
+nav,.bar,.group{display:flex;align-items:center;flex-wrap:wrap;gap:6px}nav{margin:0 0 8px}nav button{font-weight:550;font-size:14px}.bar{justify-content:space-between;margin:9px 0}.bar button{font-size:12px}
+.stage{background:#fff;line-height:0}.stage.dark{background:#0d1117}.coverBtn,.coverBtn[aria-pressed=true]{border:0;box-shadow:none;padding:0;border-radius:0;width:100%;display:block;background:transparent;cursor:zoom-in}.coverBtn[aria-pressed=true]{cursor:zoom-out}.stage img{width:100%;height:auto;display:block}
+#context{line-height:1.45;color:#1f2328;background:#fff;padding:6px 12px}#context h2{margin:0 0 7px;border-bottom:1px solid #d1d9e0;font-size:22px}#context p{font-size:14px;margin:0}#context[hidden]{display:none}
+.dark #context{color:#f0f3f6;background:#0d1117}.dark #context h2{border-color:#3d444d}
+#note{margin:0;font-size:13px}#result{font-weight:650}
+@media(max-width:540px){nav button{font-size:12px;padding:4px 6px}.bar{gap:7px}.group{gap:4px}}
+</style></head>
+<body><main><nav aria-label="Варианты обложки" id="variants"></nav>
+<div class="stage" id="stage"><div id="context" lang="en" hidden><h2>Features</h2><p id="intro"></p></div><button class="coverBtn" type="button" id="cover" aria-label="Сравнить экран и возможный снимок" aria-pressed="false"><img id="image" alt=""></button></div>
+<div class="bar"><div class="group"><button type="button" id="result" aria-pressed="false">Сравнить экран и снимок</button><button type="button" id="readme" aria-pressed="false">В контексте README</button></div><div class="group" role="group" aria-label="Цвет страницы"><button data-bg="light" type="button" aria-pressed="true">Белый</button><button data-bg="dark" type="button" aria-pressed="false">Тёмный</button></div></div>
+<p id="note" aria-live="polite"></p></main>
+<script>
+const data=/*__STUDY_DATA__*/;
+const $=id=>document.getElementById(id);
+let index=0,proof=false,context=true;
+data.introduction.split(/\*\*(.*?)\*\*/).forEach((part,i)=>{
+  if(i%2){const strong=document.createElement('strong');strong.textContent=part;$('intro').append(strong)}
+  else $('intro').append(document.createTextNode(part));
+});
+function show(){
+  const v=data.files[index];$('image').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(proof?data.proof:v.svg);
+  $('image').alt=proof?'Два фронтальных вида одного статус-бара. На дисплее чёрный остров, в возможном снимке на его месте виден Comet.':'Стекло без блика над аметистовым Comet в спектральном кольце. '+v.note;
+  [...$('variants').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index&&!proof)));
+  $('cover').setAttribute('aria-pressed',String(proof));$('cover').setAttribute('aria-label',proof?'Вернуться к обложке':'Сравнить экран и возможный снимок');$('result').setAttribute('aria-pressed',String(proof));$('result').textContent=proof?'Вернуться к обложке':'Сравнить экран и снимок';
+  $('context').hidden=!context||proof;$('readme').setAttribute('aria-pressed',String(context&&!proof));
+  $('note').textContent=proof?'Сверху — кадр симулятора iPhone 15 Pro. Снизу — пример снимка из нативных пикселей и виджета. Внешнее кольцо служит подсветкой на схеме.':(index===1&&!$('stage').classList.contains('dark')?'Переключите фон на тёмный и сравните с чистой сценой. На белом разница практически незаметна.':v.note);
+}
+data.files.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.textContent=v.name;b.onclick=()=>{index=i;proof=false;show()};$('variants').append(b)});
+$('cover').onclick=$('result').onclick=()=>{proof=!proof;show()};
+$('readme').onclick=()=>{context=proof?true:!context;proof=false;show()};
+function setDark(dark){$('stage').classList.toggle('dark',dark);document.querySelectorAll('[data-bg]').forEach(el=>el.setAttribute('aria-pressed',String((el.dataset.bg==='dark')===dark)))}
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{setDark(b.dataset.bg==='dark');show()});
+show();
+</script></body></html>
