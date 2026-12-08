@@ -3,8 +3,26 @@ import 'package:hidden_logo/src/base.dart';
 
 /// Builds a decorative logo within the supplied maximum bounds.
 ///
-/// The overlay clips overflow and excludes pointer events, keyboard focus,
-/// and semantics.
+/// The bounds describe the layout canvas. The cutout contour clips its corners.
+/// The overlay excludes pointer events, keyboard focus, and semantics.
+///
+/// The overlay supplies a transparent Material for Ink from the Flutter SDK.
+/// For Ink from `package:material_ui/material_ui.dart`, wrap it in a Material
+/// from the same package inside your builder.
+///
+/// ```dart
+/// import 'package:material_ui/material_ui.dart' as m;
+///
+/// // Inside HiddenLogo:
+/// notchBuilder: (context, bounds) => m.Material(
+///   type: m.MaterialType.transparency,
+///   child: m.Ink(
+///     width: bounds.maxWidth,
+///     height: bounds.maxHeight,
+///     color: const m.Color(0xffff0000),
+///   ),
+/// ),
+/// ```
 typedef LogoBuilder = Widget Function(
   BuildContext context,
   BoxConstraints constraints,

@@ -2,7 +2,11 @@
 
 import 'dart:async';
 
+// Keep the SDK Material for Ink on Flutter 3.24 and later.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/widgets.dart';
+import 'package:hidden_logo/src/cutout_geometry.dart';
 import 'package:hidden_logo/src/device_info_service.dart';
 import 'package:hidden_logo/src/parser.dart';
 import 'package:hidden_logo/src/wrapper.dart';
@@ -35,6 +39,8 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
   bool _needsRetry = false;
   int _lookupAttempts = 0;
   HiddenLogoParser? _parser;
+  (CutoutProfile, Size, double, Size)? _metrics;
+  CutoutGeometry? _geometry;
 
   @override
   void initState() {
@@ -103,23 +109,6 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
     setState(() {});
   }
 
-  double _logoScale(BuildContext context, HiddenLogoParser parser) {
-    final view = View.of(context);
-    final displayWidth = view.display.size.shortestSide;
-    final viewWidth = view.physicalSize.shortestSide;
-    if (!displayWidth.isFinite || displayWidth <= 0) return 1.0;
-    // Mini models render their standard 375-point UI at 3x, then downsample
-    // to a 1080-pixel display. Compare with that standard render width instead
-    // of the native display width so Zoom does not leave the logo too large.
-    final standardWidth = parser.currentIPhone == DeviceModel.iPhone12Mini ||
-            parser.currentIPhone == DeviceModel.iPhone13Mini
-        ? 375.0 * view.devicePixelRatio
-        : displayWidth;
-    final scale = viewWidth / standardWidth;
-    if (!scale.isFinite || scale <= 0 || scale > 1) return 1.0;
-    return scale;
-  }
-
   @override
   Widget build(BuildContext context) {
     return OrientationBuilder(
@@ -133,39 +122,59 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
                 !_isForeground);
         Widget? overlay;
         if (showLogo) {
-          final logoScale = _logoScale(context, parser);
-          final constraints = parser.logoConstraints * logoScale;
-          if (constraints.maxHeight > 0 && constraints.maxWidth > 0) {
+          final view = View.of(context);
+          final profile = parser.cutoutProfile!;
+          final dpr = view.devicePixelRatio;
+          final width = view.physicalSize.width;
+          final standardSize = parser.standardRenderSize;
+          final metrics = (profile, view.physicalSize, dpr, standardSize);
+          if (_metrics != metrics) {
+            _geometry = profile.resolve(view.physicalSize, dpr, standardSize);
+            _metrics = metrics;
+          }
+          final geometry = _geometry!;
+          final bounds = geometry.bounds;
+          if (!bounds.isEmpty) {
+            final constraints = BoxConstraints(
+              maxWidth: bounds.width,
+              maxHeight: bounds.height,
+            );
             final isNotch = parser.iPhonesLogoType == LogoType.notch;
-            final logo = isNotch
-                ? widget.notchBuilder(context, constraints)
-                : widget.dynamicIslandBuilder(context, constraints);
+            final logoBuilder =
+                isNotch ? widget.notchBuilder : widget.dynamicIslandBuilder;
+            // Keep selection and builder failures local to the overlay while
+            // passing the original application context to the builder.
+            final logo = SelectionContainer.disabled(
+              child: Builder(builder: (_) => logoBuilder(context, constraints)),
+            );
+            final inkSurface = Material(
+              type: MaterialType.transparency,
+              child: DefaultTextStyle.of(context).wrap(context, logo),
+            );
+            final centeredLogo = isNotch
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: ClipPath(clipper: geometry, child: inkSurface),
+                  )
+                : ClipPath(clipper: geometry, child: Center(child: inkSurface));
+            final centerOffset = bounds.center.dx - width / (2 * dpr);
+            // Measure from the top of this Stack. A SafeArea in the body leaves
+            // the logo in place. Top padding around HiddenLogo moves it down.
+            // In add-to-app, a FlutterViewController below a native bar cannot
+            // paint the logo above its view.
             overlay = Positioned(
-              top: parser.dynamicIslandTopMargin * logoScale,
-              left: 0,
-              right: 0,
+              top: bounds.top,
+              left: centerOffset,
+              right: -centerOffset,
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ExcludeFocus(
                   child: IgnorePointer(
                     child: ExcludeSemantics(
-                      child: ConstrainedBox(
-                        constraints: constraints,
-                        child: isNotch
-                            ? ClipRect(child: logo)
-                            : ClipRRect(
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(100.0),
-                                ),
-                                // The hardware mask has a fixed shape even when
-                                // a builder returns a smaller widget. Center that
-                                // widget inside the full capsule before clipping.
-                                child: SizedBox(
-                                  width: constraints.maxWidth,
-                                  height: constraints.maxHeight,
-                                  child: Center(child: logo),
-                                ),
-                              ),
+                      child: SizedBox(
+                        width: bounds.width,
+                        height: bounds.height,
+                        child: centeredLogo,
                       ),
                     ),
                   ),

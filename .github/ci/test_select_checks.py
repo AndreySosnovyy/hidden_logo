@@ -1,0 +1,61 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from select_checks import ALL, checks_for, readme_examples, selected_for_event, workflow_outputs
+
+
+class RoutingTests(unittest.TestCase):
+    def test_docs_only(self):
+        for path in ("example/README.md", "CONTRIBUTING.md", "docs/readme-art/logo.svg"):
+            self.assertEqual(checks_for([path]), set())
+
+    def test_readme_code_and_packaging(self):
+        self.assertEqual(checks_for(["README.md"], readme_changed=False), set())
+        self.assertEqual(checks_for(["README.md", ".pubignore"]), {"readme", "package"})
+        self.assertEqual(checks_for(["CHANGELOG.md"]), {"package"})
+        self.assertEqual(readme_examples("Heading\n```dart\ncode\n```"), ["code"])
+
+    def test_dart_and_native_changes_combine(self):
+        self.assertEqual(checks_for(["lib/src/base.dart", "ios/hidden_logo.podspec"]),
+                         {"test", "readme", "package", "ios"})
+        self.assertEqual(checks_for(["test/fixtures/mask.json"]), {"test"})
+
+    def test_platforms(self):
+        for platform in ("android", "ios", "web", "linux", "windows", "macos"):
+            self.assertEqual(checks_for([f"example/{platform}/file"]), {platform})
+        self.assertEqual(checks_for(["tool/use_legacy_android_toolchain.py"]), {"android"})
+        self.assertEqual(checks_for(["lib/hidden_logo_stub.dart"]), ALL - {"ios"})
+
+    def test_unknown_and_shared_inputs_run_everything(self):
+        for path in ("pubspec.yaml", "example/pubspec.lock", "example/lib/main.dart",
+                     ".github/workflows/main.yml", "tool/check_repository.py",
+                     "new-project-file", "lib/native/bridge.swift"):
+            self.assertEqual(checks_for([path]), ALL)
+
+    def test_rename_checks_both_old_and_new_paths(self):
+        self.assertEqual(checks_for(["example/linux/a", "example/windows/a"]),
+                         {"windows", "linux"})
+
+
+class EventTests(unittest.TestCase):
+    def test_tag_and_manual_runs(self):
+        with patch.dict(os.environ, GITHUB_REF_TYPE="tag"):
+            self.assertEqual(selected_for_event("push"), ALL)
+        self.assertEqual(selected_for_event("workflow_dispatch"), ALL)
+
+    def test_nightly_retries_until_same_sha_passes(self):
+        with patch.dict(os.environ, GITHUB_REF_NAME="main", GITHUB_SHA="abc"), \
+                patch("subprocess.check_output", side_effect=["[]", '[{"databaseId": 1}]']) as run:
+            self.assertEqual(selected_for_event("schedule"), ALL)
+            self.assertEqual(selected_for_event("schedule"), set())
+            args = run.call_args.args[0]
+            self.assertEqual(args[args.index("--commit") + 1], "abc")
+            self.assertEqual(args[args.index("--status") + 1], "success")
+
+    def test_jobs_for_empty_and_single_platform_selections(self):
+        self.assertEqual(workflow_outputs(set())["jobs"], [])
+        output = workflow_outputs({"windows", "readme"})
+        self.assertEqual(set(output["jobs"]), {"desktop-build", "analyze-and-test"})
+        self.assertEqual(output["desktop"], ["windows"])
+        self.assertTrue(workflow_outputs(ALL)["full"])

@@ -21,9 +21,14 @@ def main():
                         default=Path(__file__).resolve().parent.parent)
     args = parser.parse_args()
     root = args.repository.resolve()
-    snippets = re.findall(r"```dart\n([\s\S]*?)\n```", (root / "README.md").read_text())
-    if not snippets or "Widget build(BuildContext context)" not in snippets[0]:
-        parser.error("README.md: expected the documented Widget build example")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    plugin_import = re.search(r"`(package:hidden_logo/[\w./-]+\.dart)`", readme)
+    snippets = re.findall(r"^```dart[ \t]*\n(.*?)^```[ \t]*$", readme, re.MULTILINE | re.DOTALL)
+    example = next((snippet for snippet in snippets
+                    if re.search(r"\bWidget\s+build\s*\(", snippet)
+                    and re.search(r"\bHiddenLogo\s*\(", snippet)), None)
+    if not plugin_import or example is None:
+        parser.error("README.md: expected a plugin import and a HiddenLogo widget example")
     with tempfile.TemporaryDirectory(prefix="hidden-logo-readme-") as directory:
         consumer = Path(directory)
         # JSON-style quoted paths are valid YAML scalar strings as well.
@@ -39,7 +44,7 @@ def main():
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hidden_logo/hidden_logo.dart';
+// README_IMPORT
 import 'package:hidden_logo/src/device_info_service.dart';
 
 class ReadmeApp extends StatelessWidget {
@@ -69,7 +74,8 @@ void main() {
         await tester.pumpWidget(const ReadmeApp());
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('App content'), findsOneWidget);
+        final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(find.byWidget(app.home!), findsOneWidget);
         expect(find.text(identifier == 'iPhone13,2' ? 'Notch brand' : 'Island brand'),
             findsOneWidget);
       } finally {
@@ -84,7 +90,8 @@ void main() {
 }
 """
         (consumer / "test/readme_test.dart").write_text(
-            harness.replace("// README_EXAMPLE", snippets[0])
+            harness.replace("// README_IMPORT", f"import '{plugin_import[1]}';")
+                   .replace("// README_EXAMPLE", example)
         )
         return subprocess.run([args.flutter, "test", "test/readme_test.dart"],
                               cwd=consumer, check=False).returncode

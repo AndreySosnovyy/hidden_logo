@@ -207,20 +207,71 @@ void main() {
     expect(seenDirection, TextDirection.rtl);
   });
 
+  regressionTest('SafeArea placement determines the screen offset of the logo',
+      (tester) async {
+    DeviceInfoService.setMockMachineIdentifier('iPhone15,2'); // iPhone 14 Pro
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.display.size = const Size(1179, 2556);
+    const inset = FakeViewPadding(top: 240); // Synthetic 80 pt top inset.
+    tester.view.viewPadding = inset;
+    tester.view.padding = inset;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+
+    const contentKey = ValueKey('page content');
+    for (final outerSafeArea in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (_, child) =>
+              outerSafeArea ? SafeArea(child: _wrap(child!)) : _wrap(child!),
+          home: const Scaffold(
+            body: SafeArea(child: SizedBox.expand(key: contentKey)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(contentKey)).dy, 80);
+      expect(
+        tester.getTopLeft(find.byKey(_logoKey)).dy,
+        closeTo((outerSafeArea ? 80 : 0) + 34 / 3, 0.001),
+      );
+    }
+  });
+
   for (final fixture in [
-    ('iPhone15,2', const Size(120, 34.7), 12.3),
-    ('iPhone10,6', const Size(209, 30), 0.0),
+    ('iPhone15,2', const Size(125, 110 / 3), 34 / 3, 196.5, 1179.0),
+    (
+      'iPhone10,6',
+      const Size(208.981333415, 89 / 3),
+      0.0,
+      187.835667928,
+      1125.0
+    ),
   ]) {
     regressionTest(
         '${fixture.$1} constrains oversized logos and preserves offset',
         (tester) async {
       await portrait(tester);
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = Size(fixture.$5, fixture.$5 * 2);
+      tester.view.display.size = tester.view.physicalSize;
       DeviceInfoService.setMockMachineIdentifier(fixture.$1);
       await tester.pumpWidget(_wrap(const SizedBox.expand()));
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byKey(_logoKey)), fixture.$2);
+      expect(
+        tester.getSize(find.byKey(_logoKey)).width,
+        closeTo(fixture.$2.width, 1e-6),
+      );
+      expect(
+        tester.getSize(find.byKey(_logoKey)).height,
+        closeTo(fixture.$2.height, 1e-6),
+      );
       expect(tester.getTopLeft(find.byKey(_logoKey)).dy, fixture.$3);
-      expect(tester.getCenter(find.byKey(_logoKey)).dx, 200);
+      expect(
+        tester.getCenter(find.byKey(_logoKey)).dx,
+        closeTo(fixture.$4, 1e-5),
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -271,6 +322,115 @@ void main() {
     });
   }
 
+  for (final (id, width, inside, outside) in [
+    ('iPhone13,2', 1170, const Offset(585, 40), const Offset(273, 89)),
+    ('iPhone15,2', 1179, const Offset(589, 86), const Offset(403, 35)),
+  ]) {
+    regressionTest('$id confines Ink without changing inherited text layout',
+        (tester) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = Size(width.toDouble(), width * 2.0);
+      tester.view.display.size = tester.view.physicalSize;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.view.display.reset);
+      DeviceInfoService.setMockMachineIdentifier(id);
+      final key = GlobalKey();
+      const style = TextStyle(fontSize: 21, height: 1.4);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Material(
+              color: Colors.white,
+              child: DefaultTextStyle(
+                style: style,
+                textAlign: TextAlign.right,
+                maxLines: 2,
+                child: _wrap(
+                  const SizedBox.expand(),
+                  logo: (_, bounds) => Builder(
+                    builder: (context) {
+                      final text = DefaultTextStyle.of(context);
+                      expect(text.style, style);
+                      expect(text.textAlign, TextAlign.right);
+                      expect(text.maxLines, 2);
+                      return Ink(
+                        color: const Color(0xffff0000),
+                        width: bounds.maxWidth,
+                        height: bounds.maxHeight,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final layer = (tester
+          .renderObject<RenderRepaintBoundary>(find.byKey(key))
+          .debugLayer!) as OffsetLayer;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(
+          Rect.fromLTWH(0, 0, width / 3, 64),
+          pixelRatio: 3,
+        );
+        try {
+          final pixels =
+              (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+          int green(Offset p) => pixels
+              .getUint8(4 * (image.width * p.dy.toInt() + p.dx.toInt()) + 1);
+          expect(green(inside), 0);
+          expect(green(outside), 255);
+        } finally {
+          image.dispose();
+        }
+      });
+    });
+  }
+
+  regressionTest('small notch child retains its own paint bounds',
+      (tester) async {
+    await portrait(tester);
+    DeviceInfoService.setMockMachineIdentifier('iPhone13,2');
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ColoredBox(
+          color: Colors.white,
+          child: _wrap(
+            const SizedBox.expand(),
+            logo: (_, __) => CustomPaint(
+              key: _logoKey,
+              size: const Size(80, 10),
+              painter: _OverflowPainter(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(_logoKey)), const Size(80, 10));
+    expect(tester.getTopLeft(find.byKey(_logoKey)).dy, 0);
+    final boundary =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+    await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      try {
+        final b = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        int green(int x, int y) => b.getUint8(4 * (y * image.width + x) + 1);
+        expect(green(200, 5), 67);
+        expect(green(150, 5), 255);
+        expect(green(200, 12), 255);
+      } finally {
+        image.dispose();
+      }
+    });
+  });
+
   regressionTest('undersized island logo is centered inside the full mask',
       (tester) async {
     await portrait(tester);
@@ -295,7 +455,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byKey(_logoKey)), const Size(93, 10));
     expect(tester.getCenter(find.byKey(_logoKey)).dx, 200);
-    expect(tester.getCenter(find.byKey(_logoKey)).dy, closeTo(32.3, 0.0001));
+    expect(tester.getCenter(find.byKey(_logoKey)).dy, closeTo(32, 0.0001));
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(captureKey),
     );

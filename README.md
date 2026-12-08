@@ -5,7 +5,7 @@ the Dynamic Island for iPhones. It can be your brand logo or its simplified vers
 The hardware cutout hides the logo during normal portrait use. It can appear in
 screenshots, app-switcher previews or screen mirroring, depending on iOS capture timing.
 
-![readme_welcome_image.png](readme_welcome_image.png)
+![Exploded view of an iPhone 15 Pro showing the Comet widget beneath Dynamic Island. A screenshot can reveal the hidden logo.](readme_welcome_image.png)
 
 <p align="left">
 <a href="https://pub.dev/packages/hidden_logo"><img src="https://img.shields.io/pub/v/hidden_logo.svg?style=flat&colorB=blue" alt="Pub"></a>
@@ -19,7 +19,7 @@ screenshots, app-switcher previews or screen mirroring, depending on iOS capture
   You can see the [List of Target iPhones](#iphones-hardware-barrier-types-target-devices) separated by hardware barrier
   type (Notch or Dynamic Island) in the table down below.
 - It provides **maximum size constraints for each supported iPhone** and clips
-  content that paints outside those bounds.
+  what the logo itself draws to the measured cutout contour.
 - Corners of your Dynamic Island widget will be **rounded automatically**.
 - Your logo is placed only in **portrait mode**.
 - Logo constraints and Dynamic Island positioning adapt to iOS **Display Zoom**.
@@ -65,12 +65,12 @@ Widget build(BuildContext context) {
 ```
 
 The size of your brand logo can be adaptive thanks to constraints provided
-by the widget. They define `maxWidth` and `maxHeight` where you can draw and remain hidden.<br>
+by the widget. They define the layout dimensions `maxWidth` and `maxHeight`.<br>
 Use the supplied constraints when sizing your logo. See the
 [example app](example/README.md) for notch and Dynamic Island builders.
 
-Also do not forget to define the `BorderRadius` property for your Notch logo widget,
-so it nicely fits under the hardware barrier and is non-visible when not intended to.<br>
+The Notch uses the width of its main body. The Dynamic Island uses the full resting
+capsule. Keep important details away from the corners, where the contour clips the logo.<br>
 
 ## Additional information
 
