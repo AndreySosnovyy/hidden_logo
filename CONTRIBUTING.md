@@ -43,9 +43,10 @@ Capture two opaque 8-bit RGB or RGBA frames **before** applying the cutout.
 Keep the background, rendering and color space identical and change only the
 logo. Supply an independently measured 1-bit or 8-bit grayscale PNG on the
 same physical pixel grid, with the same crop origin and orientation. Black is
-fully hidden. Any nonzero value is at least partly exposed, including an
-antialiased edge. The check counts each exposed pixel where any RGB channel
-changed by at least one level.
+fully hidden. The mask must include at least one exposed pixel. Any nonzero
+value is at least partly exposed, including an antialiased edge. The command
+checks the dimensions. Verify alignment against the capture source. The check
+counts each exposed pixel where any RGB channel changed by at least one level.
 
 Exit 0 means the logo changed pixels only inside the cutout. On a leak (exit 1),
 the command prints the count, the first pixel in top-to-bottom, left-to-right
