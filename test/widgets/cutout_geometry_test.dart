@@ -44,7 +44,7 @@ List<_Row?> _filterReference(
       if (((j + .5) * sy - (y + .5)).abs() >= math.max(1.0, sy) - 1e-8) {
         continue;
       }
-      if (j == panel.length) {
+      if (j == panel.length || panel[j] == null) {
         right = 0;
         break;
       }
@@ -63,20 +63,59 @@ List<_Row?> _filterReference(
   return rows;
 }
 
+// Sample the rendered frame onto the native panel, independently of the
+// inverse-footprint test above. A nonzero red contribution on an exposed
+// sample reproduces the fringe observed with a magnified Core Animation layer.
+void _checkPanelSamples(
+  ByteData bytes,
+  int renderWidth,
+  int renderHeight,
+  int panelWidth,
+  int panelHeight,
+  List<_Row?> mask,
+) {
+  final sx = renderWidth / panelWidth, sy = renderHeight / panelHeight;
+  int red(int x, int y) => 255 - bytes.getUint8(4 * (y * renderWidth + x) + 1);
+  for (var y = 0; y < mask.length + 1; y++) {
+    final fy = math.max(0.0, (y + .5) * sy - .5);
+    final y0 = fy.floor(), wy = fy - y0;
+    if ((y0 + 1) * renderWidth * 4 >= bytes.lengthInBytes) break;
+    final span = y < mask.length ? mask[y] : null;
+    for (var x = 0; x < panelWidth; x++) {
+      if (span != null && x >= span.$1 && x < span.$2) continue;
+      final fx = ((x + .5) * sx - .5).clamp(0.0, renderWidth - 1.0);
+      final x0 = fx.floor(), x1 = math.min(x0 + 1, renderWidth - 1);
+      final wx = fx - x0;
+      final top = (1 - wx) * red(x0, y0) + wx * red(x1, y0);
+      final bottom = (1 - wx) * red(x0, y0 + 1) + wx * red(x1, y0 + 1);
+      if ((1 - wy) * top + wy * bottom > 1e-6) {
+        fail('Magnification exposed paint at panel pixel ($x,$y)');
+      }
+    }
+  }
+}
+
 void main() {
   final notches = {for (final m in _fixtures('notch_masks')) m['profile']: m};
   final islands = jsonDecode(
     File('test/fixtures/dynamic_island_masks.json').readAsStringSync(),
   )['maskShapes'] as Map;
   final cases = _fixtures('cutout_layouts');
-  final mini = cases.firstWhere((f) => f['identifiers'].contains('iPhone13,1'));
+  final mini =
+      cases.firstWhere((f) => f['identifiers'].contains('iPhone13,1')) as Map;
   final expected = (mini['bounds'] as List).cast<num>();
   // Additional viewport, including the 750 x 1624 resampling counterexample.
   cases.add({
-    ...mini as Map,
+    ...mini,
     'viewWidth': 750,
     'viewHeight': 1624,
     'bounds': [expected[0] * 2 / 3, 0, expected[2] * 2 / 3, 67 / 3],
+  });
+  cases.add({
+    ...mini,
+    'viewWidth': 1080,
+    'viewHeight': 2340,
+    'bounds': [expected[0] * 1080 / 1125, 0, expected[2] * 1080 / 1125, 98 / 3],
   });
   for (final f in cases) {
     final sw = f['standardWidth'] as int;
@@ -89,26 +128,33 @@ void main() {
     if (notch != null) {
       references.add((sw, _notchRows(notch['pdfBands'] as List)));
       references.add((dw, _notchRows(notch['simulatorBands'] as List)));
-      if (dw != sw) {
-        references.add(
-          (
-            vw,
-            _filterReference(
-              references.last.$2,
-              vw,
-              f['viewHeight'] as int,
-              dw,
-              f['displayHeight'] as int,
-            )
-          ),
-        );
-      }
     } else {
       final rows = List<_Row?>.filled(200, null);
       for (final r in islands[f['profile']]['rows'] as List) {
         rows[r[0] as int] = (sw ~/ 2 + (r[1] as int), sw ~/ 2 + (r[2] as int));
       }
       references.add((sw, rows));
+    }
+
+    final nativeRows = references.last.$2;
+    // At 1:1 all native samples coincide with render pixels. At other
+    // sizes require containment after the panel samples the Flutter raster.
+    if (vw != dw || f['viewHeight'] != f['displayHeight']) {
+      final panels = references.where((ref) => ref.$1 == dw).toList();
+      for (final (_, panel) in panels) {
+        references.add(
+          (
+            vw,
+            _filterReference(
+              panel,
+              vw,
+              f['viewHeight'] as int,
+              dw,
+              f['displayHeight'] as int,
+            ),
+          ),
+        );
+      }
     }
 
     for (final id in (f['identifiers'] as List).cast<String>()) {
@@ -166,6 +212,16 @@ void main() {
             try {
               final bytes =
                   (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+              if (vw != dw || f['viewHeight'] != f['displayHeight']) {
+                _checkPanelSamples(
+                  bytes,
+                  vw,
+                  f['viewHeight'] as int,
+                  dw,
+                  f['displayHeight'] as int,
+                  nativeRows,
+                );
+              }
               var colored = 0;
               var shoulderSignal = 0;
               for (var y = 0; y < image.height; y++) {

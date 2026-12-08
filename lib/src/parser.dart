@@ -417,12 +417,12 @@ class HiddenLogoParser {
       };
 
   /// The larger Pro Max displays share the shape measured on the Pro model.
-  int get standardRenderWidth => switch (currentIPhone) {
+  Size get standardRenderSize => switch (currentIPhone) {
         DeviceModel.iPhone16ProMax ||
         DeviceModel.iPhone17ProMax ||
         DeviceModel.iPhone18ProMax =>
-          1320,
-        _ => cutoutProfile?.referenceWidth ?? 0,
+          const Size(1320, 2868),
+        _ => cutoutProfile?.referenceSize ?? Size.zero,
       };
 
   /// Maximum standard-layout width and height passed to the logo builder.

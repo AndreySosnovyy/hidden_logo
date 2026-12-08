@@ -3,7 +3,7 @@
 part of 'cutout_geometry.dart';
 
 const notchX = CutoutProfile(
-  1125,
+  Size(1125, 2436),
   3,
   Rect.fromLTRB(250.03500366210938, 0, 876.97900390625, 89),
   PixelRows(0, [
@@ -100,7 +100,7 @@ const notchX = CutoutProfile(
 );
 
 const notchXR = CutoutProfile(
-  828,
+  Size(828, 1792),
   2,
   Rect.fromLTRB(183.3701440868135, 0, 644.6267938523921, 66),
   PixelRows(0, [
@@ -174,7 +174,7 @@ const notchXR = CutoutProfile(
 );
 
 const notchXSMax = CutoutProfile(
-  1242,
+  Size(1242, 2688),
   3,
   Rect.fromLTRB(306.7688039794257, 0, 935.2292004058897, 90),
   PixelRows(0, [
@@ -272,7 +272,7 @@ const notchXSMax = CutoutProfile(
 );
 
 const notch12 = CutoutProfile(
-  1170,
+  Size(1170, 2532),
   3,
   Rect.fromLTRB(269.5063765186563, 0, 900.4826511276436, 95),
   PixelRows(0, [
@@ -375,7 +375,7 @@ const notch12 = CutoutProfile(
 );
 
 const notch12Mini = CutoutProfile(
-  1125,
+  Size(1125, 2436),
   3,
   Rect.fromLTRB(222.79226762833594, 0, 902.1986064130274, 102),
   PixelRows(0, [
@@ -483,9 +483,8 @@ const notch12Mini = CutoutProfile(
     (285, 840),
     (301, 824),
   ]),
-  MiniDisplay(
-    1080,
-    2340,
+  DisplayMask(
+    Size(1080, 2340),
     PixelRows(0, [
       (201, 879),
       (204, 876),
@@ -590,7 +589,7 @@ const notch12Mini = CutoutProfile(
 );
 
 const notch12ProMax = CutoutProfile(
-  1284,
+  Size(1284, 2778),
   3,
   Rect.fromLTRB(327.6487228769532, 0, 956.3587177994476, 96),
   PixelRows(0, [
@@ -694,7 +693,7 @@ const notch12ProMax = CutoutProfile(
 );
 
 const notch13 = CutoutProfile(
-  1170,
+  Size(1170, 2532),
   3,
   Rect.fromLTRB(342.29739851593763, 0, 827.6954682083476, 101),
   PixelRows(0, [
@@ -803,7 +802,7 @@ const notch13 = CutoutProfile(
 );
 
 const notch13Mini = CutoutProfile(
-  1125,
+  Size(1125, 2436),
   3,
   Rect.fromLTRB(301.2024732917832, 0, 823.7938012773435, 112),
   PixelRows(0, [
@@ -920,9 +919,8 @@ const notch13Mini = CutoutProfile(
     (363, 762),
     (371, 754),
   ]),
-  MiniDisplay(
-    1080,
-    2340,
+  DisplayMask(
+    Size(1080, 2340),
     PixelRows(0, [
       (277, 803),
       (280, 800),
@@ -1037,7 +1035,7 @@ const notch13Mini = CutoutProfile(
 );
 
 const notch13ProMax = CutoutProfile(
-  1284,
+  Size(1284, 2778),
   3,
   Rect.fromLTRB(399.8000696229934, 0, 884.1999129033439, 101),
   PixelRows(0, [
@@ -1146,7 +1144,7 @@ const notch13ProMax = CutoutProfile(
 );
 
 const island14Pro = CutoutProfile(
-  1179,
+  Size(1179, 2556),
   3,
   Rect.fromLTRB(402, 34, 777, 144),
   PixelRows(34, [
@@ -1264,7 +1262,7 @@ const island14Pro = CutoutProfile(
 );
 
 const island14ProMax = CutoutProfile(
-  1290,
+  Size(1290, 2796),
   3,
   Rect.fromLTRB(457, 34, 833, 144),
   PixelRows(34, [
@@ -1382,7 +1380,7 @@ const island14ProMax = CutoutProfile(
 );
 
 const island16Pro = CutoutProfile(
-  1206,
+  Size(1206, 2622),
   3,
   Rect.fromLTRB(415, 42, 791, 152),
   PixelRows(42, [
@@ -1500,7 +1498,7 @@ const island16Pro = CutoutProfile(
 );
 
 const islandAir = CutoutProfile(
-  1260,
+  Size(1260, 2736),
   3,
   Rect.fromLTRB(442, 60, 818, 170),
   PixelRows(60, [
@@ -1618,7 +1616,7 @@ const islandAir = CutoutProfile(
 );
 
 const island18Pro = CutoutProfile(
-  1206,
+  Size(1206, 2622),
   3,
   Rect.fromLTRB(461, 42, 745, 152),
   PixelRows(42, [

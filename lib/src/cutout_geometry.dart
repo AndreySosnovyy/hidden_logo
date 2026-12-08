@@ -32,21 +32,22 @@ class PixelRows {
   }
 }
 
-/// Extra panel mask for mini models, whose display resamples the render grid.
-class MiniDisplay {
-  const MiniDisplay(this.width, this.height, this.mask);
-  final int width;
-  final int height;
+/// Opaque rows in native panel pixels. Shared island profiles are centered
+/// on the actual device, which can be wider than the reference capture.
+class DisplayMask {
+  const DisplayMask(this.size, this.mask, {this.offsetX = 0});
+  final Size size;
+  final double offsetX;
   final PixelRows mask;
 
   (int, int)? safeSpan(int y, Size view) {
-    final sx = width / view.width;
-    final sy = height / view.height;
+    final sx = size.width / view.width;
+    final sy = size.height / view.height;
     // The pinned contour scales uniformly with the width of the layout.
     final area = mask.span(_floorPixel(y * sx), _ceilPixel((y + 1) * sx));
     // Check native sample centers that can receive this texel through the
     // linear filter, in addition to the projected standard-mask footprint.
-    // The mini render and display grids have slightly different aspect ratios.
+    // The two axes can scale differently when the view is zoomed.
     final cy = (y + .5) * sy;
     final radiusY = math.max(1.0, sy);
     final samples = mask.span(
@@ -57,12 +58,12 @@ class MiniDisplay {
     final radiusX = math.max(1.0, sx);
     return (
       math.max(
-        _ceilPixel(area.$1 / sx),
-        _ceilPixel((samples.$1 - .5 + radiusX) / sx - .5),
+        _ceilPixel((area.$1 + offsetX) / sx),
+        _ceilPixel((samples.$1 + offsetX - .5 + radiusX) / sx - .5),
       ),
       math.min(
-        _floorPixel(area.$2 / sx),
-        _floorPixel((samples.$2 + .5 - radiusX) / sx - .5) + 1,
+        _floorPixel((area.$2 + offsetX) / sx),
+        _floorPixel((samples.$2 + offsetX + .5 - radiusX) / sx - .5) + 1,
       ),
     );
   }
@@ -70,31 +71,35 @@ class MiniDisplay {
 
 class CutoutProfile {
   const CutoutProfile(
-    this.referenceWidth,
+    this.referenceSize,
     this.referenceDpr,
     this.standardPixels,
     this.mask, [
     this.panel,
   ]);
-  final int referenceWidth;
+  final Size referenceSize;
   final int referenceDpr;
   final Rect standardPixels;
   final PixelRows mask;
-  final MiniDisplay? panel;
+  final DisplayMask? panel;
 
   BoxConstraints get standardConstraints => BoxConstraints(
         maxWidth: standardPixels.width / referenceDpr,
         maxHeight: standardPixels.height / referenceDpr,
       );
 
-  CutoutGeometry resolve(Size view, double dpr, int standardWidth) {
+  CutoutGeometry resolve(Size view, double dpr, Size standardSize) {
     if (view.isEmpty || !view.isFinite || !dpr.isFinite || dpr <= 0) {
       return CutoutGeometry(Rect.zero, Path());
     }
     // Project in physical pixels first. DPR only converts the finished
     // geometry to the logical coordinates used for layout and painting.
-    final scale = view.width / standardWidth;
-    final origin = (view.width - referenceWidth * scale) / 2;
+    final scale = view.width / standardSize.width;
+    final panelOffset = (standardSize.width - referenceSize.width) / 2;
+    final origin = panelOffset * scale;
+    final display =
+        panel ?? DisplayMask(standardSize, mask, offsetX: panelOffset);
+    Rect? canvas;
     final leftLimit = origin + standardPixels.left * scale;
     final rightLimit = origin + standardPixels.right * scale;
     final leftSide = <Offset>[], rightSide = <Offset>[];
@@ -102,31 +107,45 @@ class CutoutProfile {
     for (var y = _ceilPixel(mask.top * scale); y < bottom; y++) {
       final (left, right) =
           mask.span(_floorPixel(y / scale), _ceilPixel((y + 1) / scale))!;
-      var x1 = _ceilPixel(origin + left * scale);
-      var x2 = _floorPixel(origin + right * scale);
-      if (panel != null) {
-        final safe = panel!.safeSpan(y, view);
-        if (safe == null) continue;
-        x1 = math.max(x1, safe.$1);
-        x2 = math.min(x2, safe.$2);
+      final x1 =
+          math.max(leftLimit, _ceilPixel(origin + left * scale).toDouble());
+      final x2 =
+          math.min(rightLimit, _floorPixel(origin + right * scale).toDouble());
+      if (x2 <= x1) continue;
+
+      final row = Rect.fromLTRB(x1, y.toDouble(), x2, y + 1.0);
+      var paint = row;
+      if (panel != null || view != display.size) {
+        final safe = display.safeSpan(y, view);
+        paint = safe == null
+            ? Rect.zero
+            : Rect.fromLTRB(
+                math.max(x1, safe.$1.toDouble()),
+                row.top,
+                math.min(x2, safe.$2.toDouble()),
+                row.bottom,
+              );
       }
-      // The notch shoulders can cut through otherwise fully hidden pixels.
-      final clippedLeft = math.max(leftLimit, x1.toDouble());
-      final clippedRight = math.min(rightLimit, x2.toDouble());
-      if (clippedRight <= clippedLeft) continue;
-      _extendEdge(leftSide, clippedLeft / dpr, y, dpr);
-      _extendEdge(rightSide, clippedRight / dpr, y, dpr);
+      // Preserve the established builder canvas, including mini's native
+      // panel limits. Zoom filtering on other models affects only the paint.
+      final layout = panel == null ? row : paint;
+      if (!layout.isEmpty) canvas = canvas?.expandToInclude(layout) ?? layout;
+      if (!paint.isEmpty) {
+        _extendEdge(leftSide, paint.left / dpr, y, dpr);
+        _extendEdge(rightSide, paint.right / dpr, y, dpr);
+      }
     }
-    if (leftSide.isEmpty) return CutoutGeometry(Rect.zero, Path());
-    final path = Path()..addPolygon([...leftSide, ...rightSide.reversed], true);
-    // Path stores 32-bit coordinates. Keep the builder dimensions in double
-    // precision, including the fractional position of both notch shoulders.
+    if (canvas == null) return CutoutGeometry(Rect.zero, Path());
     final bounds = Rect.fromLTRB(
-      leftSide.map((p) => p.dx).reduce(math.min),
-      leftSide.first.dy,
-      rightSide.map((p) => p.dx).reduce(math.max),
-      leftSide.last.dy,
+      canvas.left / dpr,
+      canvas.top / dpr,
+      canvas.right / dpr,
+      canvas.bottom / dpr,
     );
+    final path = Path();
+    if (leftSide.isNotEmpty) {
+      path.addPolygon([...leftSide, ...rightSide.reversed], true);
+    }
     return CutoutGeometry(bounds, path.shift(-bounds.topLeft));
   }
 

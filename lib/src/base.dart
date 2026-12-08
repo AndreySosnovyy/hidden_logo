@@ -39,7 +39,7 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
   bool _needsRetry = false;
   int _lookupAttempts = 0;
   HiddenLogoParser? _parser;
-  (CutoutProfile, Size, double, int)? _metrics;
+  (CutoutProfile, Size, double, Size)? _metrics;
   CutoutGeometry? _geometry;
 
   @override
@@ -126,10 +126,10 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
           final profile = parser.cutoutProfile!;
           final dpr = view.devicePixelRatio;
           final width = view.physicalSize.width;
-          final standardWidth = parser.standardRenderWidth;
-          final metrics = (profile, view.physicalSize, dpr, standardWidth);
+          final standardSize = parser.standardRenderSize;
+          final metrics = (profile, view.physicalSize, dpr, standardSize);
           if (_metrics != metrics) {
-            _geometry = profile.resolve(view.physicalSize, dpr, standardWidth);
+            _geometry = profile.resolve(view.physicalSize, dpr, standardSize);
             _metrics = metrics;
           }
           final geometry = _geometry!;

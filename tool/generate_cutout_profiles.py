@@ -20,13 +20,13 @@ def row_table(top, spans, indent):
     return f"PixelRows({top}, [\n{entries}\n{indent}])"
 
 
-def declaration(name, width, dpr, top, spans, box, panel=None):
+def declaration(name, width, height, dpr, top, spans, box, panel=None):
     left, first, right, bottom = box
-    parts = [str(width), str(dpr), f"Rect.fromLTRB({left}, {first}, {right}, {bottom})",
+    parts = [f"Size({width}, {height})", str(dpr), f"Rect.fromLTRB({left}, {first}, {right}, {bottom})",
              row_table(top, spans, "  ")]
     if panel:
         w, h, native = panel
-        parts.append(f"MiniDisplay(\n    {w},\n    {h},\n    {row_table(0, native, '    ')},\n  )")
+        parts.append(f"DisplayMask(\n    Size({w}, {h}),\n    {row_table(0, native, '    ')},\n  )")
     return f"const {name} = CutoutProfile(\n" + "".join(f"  {v},\n" for v in parts) + ");\n"
 
 
@@ -46,17 +46,18 @@ def generate():
             panel = (dw, m["displayHeight"], native)
         left, right = m["shoulders"]
         bottom = min(len(render), len(native) * w // dw)
-        blocks.append(declaration(m["name"], w, m["dpr"], 0, render, (left, 0, right, bottom), panel))
+        blocks.append(declaration(m["name"], w, m["standardHeight"], m["dpr"],
+                                  0, render, (left, 0, right, bottom), panel))
     islands = json.loads((FIXTURES / "dynamic_island_masks.json").read_text())
     for name, shape in islands["maskShapes"].items():
         device = next(m for m in islands["models"] if m["maskShape"] == name)
-        w = device["standardRenderSize"][0]
+        w, h = device["standardRenderSize"]
         measured = shape["rows"]
         top = measured[0][0]
         assert [y for y, _, _ in measured] == list(range(top, top + len(measured)))
         spans = [(w // 2 + l, w // 2 + r) for _, l, r in measured]
         box = (min(l for l, _ in spans), top, max(r for _, r in spans), top + len(spans))
-        blocks.append(declaration(shape["name"], w, int(device["devicePixelRatio"]), top, spans, box))
+        blocks.append(declaration(shape["name"], w, h, int(device["devicePixelRatio"]), top, spans, box))
     return "\n".join(blocks)
 
 
