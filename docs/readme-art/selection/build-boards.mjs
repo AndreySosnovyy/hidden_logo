@@ -13,3 +13,7 @@ const model = vm.runInNewContext(modelScript + '\nstudyModel();');
 for (const group of model.groups) {
   fs.writeFileSync(new URL(group.id + '.svg', here), model.board(group.id));
 }
+
+for (const [file, svg] of Object.entries(model.supplementary?.() ?? {})) {
+  fs.writeFileSync(new URL(file, here), svg);
+}
