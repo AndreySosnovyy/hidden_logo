@@ -71,6 +71,12 @@ class RepositoryCheck:
                                        "ios/hidden_logo.podspec", "pod version")
         self.require(version == pod_version and version is not None,
                      "ios/hidden_logo.podspec: version must match pubspec.yaml")
+        pod_lock = "example/ios/Podfile.lock"
+        locked_version = self.declaration(
+            self.read(pod_lock), r"^  - hidden_logo \(([^()\s]+)\):?$",
+            pod_lock, "resolved hidden_logo version")
+        self.require(locked_version == pod_version and pod_version is not None,
+                     f"{pod_lock}: hidden_logo version must match ios/hidden_logo.podspec")
         ios = self.declaration(pod, r"s\.platform\s*=\s*:ios,\s*'([0-9.]+)'",
                                "ios/hidden_logo.podspec", "iOS deployment minimum")
         spm_ios = self.declaration(spm, r'\.iOS\("([0-9.]+)"\)',
