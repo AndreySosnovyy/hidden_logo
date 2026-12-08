@@ -5,6 +5,11 @@ import 'package:hidden_logo/src/base.dart';
 ///
 /// The overlay clips overflow and excludes pointer events, keyboard focus,
 /// and semantics.
+///
+/// Clipping applies to paint within the logo subtree. Flutter's `Ink` paints
+/// on its nearest `Material`. To keep the ink inside the clip, return
+/// `Material(type: MaterialType.transparency, child: Ink(color: Colors.red))`
+/// from the builder.
 typedef LogoBuilder = Widget Function(
   BuildContext context,
   BoxConstraints constraints,
