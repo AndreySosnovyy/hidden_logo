@@ -1,4 +1,4 @@
-## 1.3.3
+## 1.4.0
 
 * Update logo builder dimensions for all 35 supported iPhones. Clip notch logos to the
   body of the cutout and Dynamic Island logos to the full resting island. Account for
