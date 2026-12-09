@@ -16,6 +16,10 @@ For iOS, complete Xcode setup and install a simulator runtime. Use CocoaPods wit
 Flutter 3.24 or Swift Package Manager with Flutter 3.27 or later on stable.
 A physical iPhone also needs a development team and signing configured in Xcode.
 
+For Android on Flutter 3.24–3.47, apply the
+[legacy Android toolchain instructions](../CONTRIBUTING.md#example-builds-and-ci)
+before running the example.
+
 ## Preview the logo
 
 On a supported iPhone simulator in portrait, take a screenshot using

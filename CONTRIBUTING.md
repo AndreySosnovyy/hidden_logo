@@ -32,8 +32,8 @@ dart format --output=none --set-exit-if-changed .
 
 ## Check logo pixels against a cutout mask
 
-From a repository checkout, install Pillow in a Python virtual environment and
-run the optional PNG check with that environment's Python:
+Activate a Python virtual environment outside the package directory. From the
+repository root, install Pillow and run the optional PNG check:
 
 ```sh
 python -m pip install 'Pillow>=9.1'
@@ -41,7 +41,8 @@ python tool/pixel_check/test_compare.py
 python tool/pixel_check/compare.py logo-on.png logo-off.png visibility.png
 ```
 
-Capture two opaque 8-bit RGB or RGBA frames **before** applying the cutout.
+Capture two opaque 8-bit RGB or RGBA frames after the plugin clips the logo
+and before the hardware cutout mask is applied.
 Keep the background, rendering and color space identical and change only the
 logo. Supply an independently measured 1-bit or 8-bit grayscale PNG on the
 same physical pixel grid, with the same crop origin and orientation. Black is
@@ -70,7 +71,7 @@ Use **CI result** as the required status check in branch protection.
 
 | Change | Additional checks |
 | --- | --- |
-| Documentation and artwork | Changes to Dart snippets in the README run its usage example on both SDKs |
+| Documentation and artwork | Changes to the README import, Dart snippets or device table run the usage example and device-table test on both SDKs |
 | `.pubignore`, changelog or license | Package dry run on both SDKs |
 | Library Dart code | Format on minimum, analyze, tests, README example and package dry run on both SDKs |
 | Tests or analysis options | Format on minimum, analyze and test on both SDKs |
