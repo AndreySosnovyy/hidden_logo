@@ -31,6 +31,33 @@ void main() {
   });
 
   for (final identifier in ['iPhone13,2', 'iPhone15,2']) {
+    testWidgets(
+      'RichText using the $identifier logo builder context stays unselected',
+      (tester) async {
+        DeviceInfoService.setMockMachineIdentifier(identifier);
+        addTearDown(DeviceInfoService.reset);
+        await tester.binding.setSurfaceSize(const Size(393, 852));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        Widget logo(BuildContext context, BoxConstraints _) => RichText(
+              text: const TextSpan(text: 'BRAND'),
+              selectionRegistrar: SelectionContainer.maybeOf(context),
+              selectionColor: const Color(0xff0000ff),
+            );
+        final selected = await _selectAll(
+          tester,
+          HiddenLogo(
+            body: const Center(child: Text('DOCUMENT')),
+            notchBuilder: logo,
+            dynamicIslandBuilder: logo,
+          ),
+        );
+        expect(find.text('BRAND', findRichText: true), findsOneWidget);
+        expect(selected, 'DOCUMENT');
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
     for (final visible in [true, false]) {
       testWidgets(
         'Select All selects only the body on $identifier (isVisible: $visible)',

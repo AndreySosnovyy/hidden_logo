@@ -1,6 +1,6 @@
 PODS:
   - Flutter (1.0.0)
-  - hidden_logo (1.3.2):
+  - hidden_logo (1.3.3):
     - Flutter
 
 DEPENDENCIES:
@@ -15,7 +15,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
-  hidden_logo: 281eebf356cd361845db01f7acc499ddf3dbbe89
+  hidden_logo: ddd129f84a6b69c1ff34f3cfe0153edba4080c99
 
 PODFILE CHECKSUM: a57f30d18f102dd3ce366b1d62a55ecbef2158e5
 

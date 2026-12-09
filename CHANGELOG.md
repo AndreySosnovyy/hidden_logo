@@ -1,8 +1,15 @@
-## Unreleased
+## 1.3.3
 
 * Update logo builder dimensions for all 35 supported iPhones. Clip notch logos to the
   body of the cutout and Dynamic Island logos to the full resting island. Account for
   Display Zoom, mini display downsampling and fractional notch widths.
+  Keep important artwork away from the corners of the builder's canvas.
+* Keep decorative logo text out of Select All and Copy, including rich text that
+  uses the selection registrar from the logo builder's context.
+* Preserve the current route, focus and unsaved input when a logo builder throws.
+  Flutter reports the error inside the logo area.
+* Keep Flutter SDK Ink inside the cutout. Document how to use Ink from
+  `material_ui` and how to check app-switcher previews on an iPhone.
 
 ## 1.3.2
 

@@ -46,8 +46,12 @@ def checks_for(paths, readme_changed=True):
     return ALL if FLUTTER_CHECKS <= checks else checks
 
 
-def readme_examples(text):
-    return re.findall(r"```dart\n([\s\S]*?)\n```", text)
+def readme_inputs(text):
+    imports = re.findall(r"`package:hidden_logo/[\w./-]+\.dart`", text)
+    snippets = re.findall(r"^```dart[ \t]*\n(.*?)^```[ \t]*$", text, re.MULTILINE | re.DOTALL)
+    # Keep whole table paragraphs: a blank line can end the device table early.
+    tables = [block for block in re.split(r"\n[ \t]*\n", text) if "|" in block]
+    return imports, snippets, tables
 
 
 def changed_checks(base):
@@ -64,7 +68,7 @@ def changed_checks(base):
         readme_changed = False
         if "README.md" in paths:
             previous = subprocess.check_output(["git", "show", f"{base}:README.md"], text=True)
-            readme_changed = readme_examples(previous) != readme_examples(Path("README.md").read_text())
+            readme_changed = readme_inputs(previous) != readme_inputs(Path("README.md").read_text())
         return checks_for(paths, readme_changed)
     except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"Cannot determine the complete diff ({error}). Selecting all checks.")

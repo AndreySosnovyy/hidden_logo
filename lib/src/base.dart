@@ -135,28 +135,7 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
           final geometry = _geometry!;
           final bounds = geometry.bounds;
           if (!bounds.isEmpty) {
-            final constraints = BoxConstraints(
-              maxWidth: bounds.width,
-              maxHeight: bounds.height,
-            );
             final isNotch = parser.iPhonesLogoType == LogoType.notch;
-            final logoBuilder =
-                isNotch ? widget.notchBuilder : widget.dynamicIslandBuilder;
-            // Keep selection and builder failures local to the overlay while
-            // passing the original application context to the builder.
-            final logo = SelectionContainer.disabled(
-              child: Builder(builder: (_) => logoBuilder(context, constraints)),
-            );
-            final inkSurface = Material(
-              type: MaterialType.transparency,
-              child: DefaultTextStyle.of(context).wrap(context, logo),
-            );
-            final centeredLogo = isNotch
-                ? Align(
-                    alignment: Alignment.topCenter,
-                    child: ClipPath(clipper: geometry, child: inkSurface),
-                  )
-                : ClipPath(clipper: geometry, child: Center(child: inkSurface));
             final centerOffset = bounds.center.dx - width / (2 * dpr);
             // Measure from the top of this Stack. A SafeArea in the body leaves
             // the logo in place. Top padding around HiddenLogo moves it down.
@@ -168,15 +147,10 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
               right: -centerOffset,
               child: Align(
                 alignment: Alignment.topCenter,
-                child: ExcludeFocus(
-                  child: IgnorePointer(
-                    child: ExcludeSemantics(
-                      child: SizedBox(
-                        width: bounds.width,
-                        height: bounds.height,
-                        child: centeredLogo,
-                      ),
-                    ),
+                child: SelectionContainer.disabled(
+                  child: Builder(
+                    builder: (context) =>
+                        _buildLogo(context, geometry, isNotch),
                   ),
                 ),
               ),
@@ -191,6 +165,43 @@ class _HiddenLogoBaseState extends State<HiddenLogoBase>
           children: [widget.body, if (overlay != null) overlay],
         );
       },
+    );
+  }
+
+  Widget _buildLogo(
+    BuildContext context,
+    CutoutGeometry geometry,
+    bool isNotch,
+  ) {
+    final bounds = geometry.bounds;
+    final constraints = BoxConstraints(
+      maxWidth: bounds.width,
+      maxHeight: bounds.height,
+    );
+    final logoBuilder =
+        isNotch ? widget.notchBuilder : widget.dynamicIslandBuilder;
+    // The callback sees the application's focus and Material, with selection
+    // disabled. Invoke it below the clip so Flutter confines build errors too.
+    final logo = Builder(builder: (_) => logoBuilder(context, constraints));
+    final inkSurface = Material(
+      type: MaterialType.transparency,
+      child: DefaultTextStyle.of(context).wrap(context, logo),
+    );
+    return ExcludeFocus(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: SizedBox(
+            width: bounds.width,
+            height: bounds.height,
+            child: isNotch
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: ClipPath(clipper: geometry, child: inkSurface),
+                  )
+                : ClipPath(clipper: geometry, child: Center(child: inkSurface)),
+          ),
+        ),
+      ),
     );
   }
 

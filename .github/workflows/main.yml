@@ -111,6 +111,10 @@ jobs:
         if: contains(fromJSON(needs.plan.outputs.checks), 'readme')
         run: python3 tool/check_readme_example.py
 
+      - name: Verify the README device table
+        if: contains(fromJSON(needs.plan.outputs.checks), 'readme') && !contains(fromJSON(needs.plan.outputs.checks), 'test')
+        run: flutter test --no-pub test/readme_devices_test.dart
+
       - name: Verify formatting
         # Dart's formatter changes between SDK releases. The minimum supported
         # SDK defines this repository's format; both SDKs still analyze and test.

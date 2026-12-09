@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from select_checks import ALL, checks_for, readme_examples, selected_for_event, workflow_outputs
+from select_checks import ALL, checks_for, readme_inputs, selected_for_event, workflow_outputs
 
 
 class RoutingTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(checks_for(["README.md"], readme_changed=False), set())
         self.assertEqual(checks_for(["README.md", ".pubignore"]), {"readme", "package"})
         self.assertEqual(checks_for(["CHANGELOG.md"]), {"package"})
-        self.assertEqual(readme_examples("Heading\n```dart\ncode\n```"), ["code"])
+        self.assertEqual(readme_inputs("Heading\n```dart\ncode\n```"), ([], ["code\n"], []))
 
     def test_dart_and_native_changes_combine(self):
         self.assertEqual(checks_for(["lib/src/base.dart", "ios/hidden_logo.podspec"]),
@@ -28,6 +28,16 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(checks_for(["tool/pixel_check/compare.py", ".pubignore"]),
                          {"pixel", "package"})
         self.assertIn("pixel", ALL)
+
+    def test_readme_import_and_model_rows_are_ci_inputs(self):
+        for before, after in [
+            ("Use `package:hidden_logo/hidden_logo.dart`.", "Use `package:hidden_logo/missing.dart`."),
+            ("| X | 14 Pro |", "| XX | 14 Pro |"),
+            ("```dart  \na\n```", "```dart  \nb\n```"),
+        ]:
+            with self.subTest(before=before):
+                self.assertNotEqual(readme_inputs(before), readme_inputs(after))
+        self.assertEqual(readme_inputs("Old caption"), readme_inputs("New caption"))
 
     def test_platforms(self):
         for platform in ("android", "ios", "web", "linux", "windows", "macos"):
