@@ -76,21 +76,11 @@ def changed_checks(base):
 
 
 def selected_for_event(event):
-    if event == "schedule":
-        # A missed or failed night must be retried even when main has not moved.
-        try:
-            runs = subprocess.check_output([
-                "gh", "run", "list", "--workflow", "main.yml", "--event", "schedule",
-                "--branch", os.environ["GITHUB_REF_NAME"], "--commit", os.environ["GITHUB_SHA"],
-                "--status", "success", "--limit", "1", "--json", "databaseId",
-            ], text=True)
-            if json.loads(runs):
-                print("A nightly run has already passed on this commit.")
-                return set()
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            print(f"Cannot confirm the previous nightly run ({error}). Selecting all checks.")
-    elif event == "pull_request" or (event == "push" and os.environ["GITHUB_REF_TYPE"] == "branch"):
+    if event == "pull_request":
         return changed_checks(os.environ["DIFF_BASE"])
+    if event == "push" and os.environ["GITHUB_REF_TYPE"] == "branch":
+        checks = changed_checks(os.environ["DIFF_BASE"])
+        return checks if checks <= {"readme", "package"} else ALL
     return ALL
 
 

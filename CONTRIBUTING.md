@@ -65,8 +65,9 @@ From `example/`, build the relevant target with `flutter build apk --debug`,
 `flutter build <macos|linux|windows> --release` on the matching host with its
 Flutter toolchain installed. See the [example guide](example/README.md) for running it.
 
-For PRs and pushes to `main`, CI verifies repository metadata and selects checks
-from the changed paths. A newer commit cancels the previous run of the same PR.
+CI verifies repository metadata on every run. On pull requests, it selects
+additional checks from the changed paths. A newer commit cancels the previous
+run of the same PR.
 Use **CI result** as the required status check in branch protection.
 
 | Change | Additional checks |
@@ -80,11 +81,10 @@ Use **CI result** as the required status check in branch protection.
 | Shared platform stub | Dart checks and builds for all five stub platforms |
 | Dependencies, shared example source, CI itself or an unclassified change | Full matrix |
 
-For shared Dart changes, the full matrix covers platform-specific compilation
-on the next nightly run. Run it manually to check a candidate earlier.
+Pushes to `main` run the full matrix. Changes limited to documentation, artwork,
+`.pubignore`, the changelog or the license keep the same checks as a PR.
 
-The full matrix also runs on version tags (`v*`), on **Run workflow**, and
-at 02:37 UTC until a nightly run succeeds for the current `main` commit.
+Version tags (`v*`) and **Run workflow** also run the full matrix.
 Before tagging a release, run **Flutter CI** manually on the candidate and
 verify the successful run's SHA matches the commit to be tagged.
 

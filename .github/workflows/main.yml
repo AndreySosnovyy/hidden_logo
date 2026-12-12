@@ -9,8 +9,6 @@ on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '37 2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,9 +22,6 @@ jobs:
   plan:
     name: Select checks and verify repository
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
     outputs:
       jobs: ${{ steps.select.outputs.jobs }}
       checks: ${{ steps.select.outputs.checks }}
@@ -39,7 +34,6 @@ jobs:
         name: Select checks
         env:
           DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          GH_TOKEN: ${{ github.token }}
         run: python3 .github/ci/select_checks.py
       - name: Verify repository and CI routing
         run: |
@@ -235,6 +229,11 @@ jobs:
       - name: Select Xcode for the minimum macOS SDK
         if: matrix.platform == 'macos' && matrix.toolchain.sdk == 'minimum'
         run: sudo xcode-select --switch /Applications/Xcode_16.4.app/Contents/Developer
+
+      - name: Ensure unzip is available for flutter-action
+        if: runner.os == 'Windows'
+        shell: bash
+        run: command -v unzip || choco install unzip -y --no-progress
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
