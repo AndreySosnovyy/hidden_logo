@@ -13,7 +13,7 @@ FLUTTER_CHECKS = PLATFORMS | DART
 ALL = FLUTTER_CHECKS | {"pixel"}
 
 
-def checks_for(paths, readme_changed=True):
+def checks_for(paths, readme_changed=True, *, full_on_code=False):
     checks = set()
     for path in paths:
         parts = path.split("/")
@@ -25,6 +25,8 @@ def checks_for(paths, readme_changed=True):
         elif path in {"AGENTS.md", "CONTRIBUTING.md", "example/README.md",
                       "adding_new_iphones_support.md", "readme_welcome_image.png"} or parts[0] == "docs":
             continue
+        elif full_on_code:
+            return ALL
         elif path == "lib/hidden_logo_stub.dart":
             checks.update(DART | (PLATFORMS - {"ios"}))
         elif parts[0] == "lib" and path.endswith(".dart"):
@@ -54,34 +56,34 @@ def readme_inputs(text):
     return imports, snippets, tables
 
 
-def changed_checks(base):
-    if not base or base == "0" * 40:
-        return ALL
-    try:
-        # A multi-commit push can start before the shallow checkout's parents.
-        if subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"],
-                          stderr=subprocess.DEVNULL).returncode:
-            subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", base], check=True)
-        names = subprocess.check_output(["git", "diff", "--no-renames", "--name-only",
-                                         "-z", base, "HEAD", "--"])
-        paths = os.fsdecode(names).split("\0")[:-1]
-        readme_changed = False
-        if "README.md" in paths:
-            previous = subprocess.check_output(["git", "show", f"{base}:README.md"], text=True)
-            readme_changed = readme_inputs(previous) != readme_inputs(Path("README.md").read_text())
-        return checks_for(paths, readme_changed)
-    except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
-        print(f"Cannot determine the complete diff ({error}). Selecting all checks.")
-        return ALL
+def changed_inputs(base):
+    # A multi-commit push can start before the shallow checkout's parents.
+    if subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"],
+                      stderr=subprocess.DEVNULL).returncode:
+        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", base], check=True)
+    names = subprocess.check_output(["git", "diff", "--no-renames", "--name-only",
+                                     "-z", base, "HEAD", "--"])
+    paths = os.fsdecode(names).split("\0")[:-1]
+    readme_changed = False
+    if "README.md" in paths:
+        previous = subprocess.check_output(["git", "show", f"{base}:README.md"], text=True)
+        readme_changed = readme_inputs(previous) != readme_inputs(Path("README.md").read_text())
+    return paths, readme_changed
 
 
 def selected_for_event(event):
-    if event == "pull_request":
-        return changed_checks(os.environ["DIFF_BASE"])
-    if event == "push" and os.environ["GITHUB_REF_TYPE"] == "branch":
-        checks = changed_checks(os.environ["DIFF_BASE"])
-        return checks if checks <= {"readme", "package"} else ALL
-    return ALL
+    branch_push = event == "push" and os.environ["GITHUB_REF_TYPE"] == "branch"
+    if event != "pull_request" and not branch_push:
+        return ALL
+    base = os.environ.get("DIFF_BASE")
+    if not base or base == "0" * 40:
+        return ALL
+    try:
+        paths, readme_changed = changed_inputs(base)
+    except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
+        print(f"Cannot determine the complete diff ({error}). Selecting all checks.")
+        return ALL
+    return checks_for(paths, readme_changed, full_on_code=branch_push)
 
 
 def workflow_outputs(checks):

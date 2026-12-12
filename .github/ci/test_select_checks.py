@@ -75,9 +75,10 @@ class EventTests(unittest.TestCase):
             (["example/windows/runner/main.cpp"], {"windows"}, ALL),
             (["CONTRIBUTING.md"], set(), set()),
             (["README.md", "CHANGELOG.md"], {"readme", "package"}, {"readme", "package"}),
+            (["tool/check_readme_example.py"], {"readme"}, ALL),
             (["README.md", "ios/Classes/Plugin.swift"], {"readme", "ios"}, ALL),
         ]:
-            with self.subTest(paths=paths), patch("select_checks.changed_checks", return_value=checks_for(paths)):
+            with self.subTest(paths=paths), patch("select_checks.changed_inputs", return_value=(paths, True)):
                 self.assertEqual(selected_for_event("pull_request"), pr_checks)
                 self.assertEqual(selected_for_event("push"), main_checks)
 
