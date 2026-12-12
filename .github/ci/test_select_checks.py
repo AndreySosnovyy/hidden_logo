@@ -68,14 +68,19 @@ class EventTests(unittest.TestCase):
             self.assertEqual(selected_for_event("push"), ALL)
         self.assertEqual(selected_for_event("workflow_dispatch"), ALL)
 
-    def test_nightly_retries_until_same_sha_passes(self):
-        with patch.dict(os.environ, GITHUB_REF_NAME="main", GITHUB_SHA="abc"), \
-                patch("subprocess.check_output", side_effect=["[]", '[{"databaseId": 1}]']) as run:
-            self.assertEqual(selected_for_event("schedule"), ALL)
-            self.assertEqual(selected_for_event("schedule"), set())
-            args = run.call_args.args[0]
-            self.assertEqual(args[args.index("--commit") + 1], "abc")
-            self.assertEqual(args[args.index("--status") + 1], "success")
+    @patch.dict(os.environ, GITHUB_REF_TYPE="branch", DIFF_BASE="base")
+    def test_pull_request_and_main_checks(self):
+        for paths, pr_checks, main_checks in [
+            (["lib/src/base.dart"], {"test", "readme", "package"}, ALL),
+            (["example/windows/runner/main.cpp"], {"windows"}, ALL),
+            (["CONTRIBUTING.md"], set(), set()),
+            (["README.md", "CHANGELOG.md"], {"readme", "package"}, {"readme", "package"}),
+            (["tool/check_readme_example.py"], {"readme"}, ALL),
+            (["README.md", "ios/Classes/Plugin.swift"], {"readme", "ios"}, ALL),
+        ]:
+            with self.subTest(paths=paths), patch("select_checks.changed_inputs", return_value=(paths, True)):
+                self.assertEqual(selected_for_event("pull_request"), pr_checks)
+                self.assertEqual(selected_for_event("push"), main_checks)
 
     def test_jobs_for_empty_and_single_platform_selections(self):
         self.assertEqual(workflow_outputs(set())["jobs"], [])
